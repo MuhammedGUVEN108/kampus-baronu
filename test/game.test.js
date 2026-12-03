@@ -146,8 +146,50 @@ test('test modu: komutlar sadece test masasında çalışır ve doğru etki eder
   assert.strictEqual(p.jailCards, 1);
 
   g.debug('resetTurn');
-  g.debug('card', { pid: p.id, deck: 'chance', k: 0 }); // başlangıca ilerle
-  assert.strictEqual(p.pos, 0);
+  g.debug('card', { pid: p.id, deck: 'chance', k: 0 }); // USİS çöktü: 2 tur bekle
+  assert.strictEqual(p.skipTurns, 2);
   assert.throws(() => g.debug('setDice', { d1: 7, d2: 1 }), /1 ile 6/);
   assert.throws(() => g.debug('nope'), /Bilinmeyen/);
+});
+
+test('yeni kartlar: tur bekleme, herkes öder, fakülte başına para, en yakın rakip fakülte, para + ilerle', () => {
+  const g = setup(3, 7);
+  const [a, b, c] = g.players;
+  const card = (p, kind, extra) => g.applyCard(p, 'chest', { text: 't', kind, ...extra });
+
+  // tur bekleme: a 2 tur bekler, sıra onu atlar
+  g.current = g.players.indexOf(c);
+  card(a, 'skip', { n: 2 });
+  g.nextTurn(); assert.strictEqual(g.cur(), b); assert.strictEqual(a.skipTurns, 1);
+  g.nextTurn(); assert.strictEqual(g.cur(), c);
+  g.nextTurn(); assert.strictEqual(g.cur(), b); assert.strictEqual(a.skipTurns, 0);
+  g.nextTurn(); g.nextTurn(); assert.strictEqual(g.cur(), a);
+
+  // herkes bankaya öder
+  const before = g.players.map((p) => p.money);
+  card(a, 'allPay', { amount: 40 });
+  g.players.forEach((p, k) => assert.strictEqual(p.money, before[k] - 40));
+
+  // fakülte başına para: 6 ve 8 fakülte, 11 (Yemekhane) değil
+  for (const i of [6, 8, 11]) g.props[i].owner = a.id;
+  const m = a.money;
+  card(a, 'perOwned', { amount: 60, filter: 'faculty' });
+  assert.strictEqual(a.money, m + 120);
+
+  // en yakın rakip fakülte: 6 ve 8 a'nın, 9 değil → 9'a gider
+  a.pos = 5;
+  card(a, 'nearest', { target: 'faculty' });
+  assert.strictEqual(a.pos, 9);
+
+  // para + 2 kare ilerle
+  a.pos = 37;
+  const m2 = a.money;
+  card(a, 'money', { amount: 300, move: 2 });
+  assert.strictEqual(a.pos, 39);
+  assert.strictEqual(a.money, m2 + 300);
+
+  // destelerde 15'er kart, hiçbirinde TL yok
+  assert.strictEqual(B.CHANCE.length, 15);
+  assert.strictEqual(B.CHEST.length, 15);
+  assert.ok(B.CHANCE.concat(B.CHEST).every((k) => !/TL|₺/.test(k.text)));
 });

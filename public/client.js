@@ -450,6 +450,7 @@
       if (p.id === s.hostId) info.push(h('span', { class: 'tag' }, icon('crown'), 'Kurucu'));
       if (p.bankrupt) info.push('İflas etti');
       else if (p.inJail) info.push(h('span', null, icon('scale'), ' Disiplinde'));
+      if (p.skipTurns) info.push(h('span', { title: 'Bu kadar tur bekleyecek' }, `⏳ ${p.skipTurns} tur bekliyor`));
       if (p.jailCards) info.push(h('span', { title: 'Disiplin affı kartı' }, icon('ticket'), ` ${p.jailCards}`));
       if (!p.connected && !p.bankrupt) info.push(h('span', { title: 'Bağlantısı koptu' }, icon('wifiOff'), ' Çevrimdışı'));
       el.querySelector('.who small').replaceChildren(...info);

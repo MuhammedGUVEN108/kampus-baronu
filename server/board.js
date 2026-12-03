@@ -70,42 +70,50 @@ const BOARD = [
 BOARD.forEach((sq, i) => { sq.i = i; });
 
 // Kart türleri:
-//  money{amount}  moveTo{target}  back{n}  nearest{target:'transit'}  jail  jailCard
-//  payEach{amount}  collectEach{amount}  repairs{house, hotel}
-const CHANCE = [ // Rektörlük Duyurusu
-  { text: 'Kayıt yenileme haftası! Başlangıca ilerle.', kind: 'moveTo', target: 0 },
-  { text: 'Çukursaray\'da törene davetlisin. Oraya ilerle.', kind: 'moveTo', target: 39 },
-  { text: 'Yemekhanede pilav günü! Yemekhane\'ye ilerle.', kind: 'moveTo', target: 11 },
-  { text: 'Final haftası! Merkez Kütüphane\'ye ilerle.', kind: 'moveTo', target: 21 },
-  { text: 'Derse geç kaldın, en yakın hatta koş.', kind: 'nearest', target: 'transit' },
-  { text: 'Unuttuğun öğrenci kartı için 3 kare geri dön.', kind: 'back', n: 3 },
-  { text: 'Kopya şüphesi! Doğrudan Disiplin Kurulu\'na git, başlangıçtan geçme.', kind: 'jail' },
-  { text: 'Disiplin affı çıktı. Bu kartı saklayabilirsin.', kind: 'jailCard' },
-  { text: 'Bursun hesabına yattı: 150 YL al.', kind: 'money', amount: 150 },
-  { text: 'Kütüphane kitabını geç teslim ettin: 15 YL ceza.', kind: 'money', amount: -15 },
-  { text: 'Kulüp başkanı seçildin, herkese çay ısmarla: her oyuncuya 50 YL öde.', kind: 'payEach', amount: 50 },
-  { text: 'Binalarına deprem güçlendirmesi: ev başı 25 YL, otel başı 100 YL.', kind: 'repairs', house: 25, hotel: 100 },
-  { text: 'Proje yarışmasında derece yaptın: 100 YL ödül.', kind: 'money', amount: 100 },
+//  money{amount, move?}  moveTo{target}  back{n}  nearest{target:'transit'|'faculty'}  jail  jailCard
+//  payEach{amount}  collectEach{amount}  allPay{amount}  perOwned{amount, filter:'faculty'}
+//  repairs{house, hotel}  skip{n}: oyuncu sırası geldiğinde n tur bekler
+const CHANCE = [ // Şans kartları — Rektörlük Duyurusu destesi
+  { text: 'USİS çöktü. 2 tur bekle. (Sisteme girene kadar mezun olursun.)', kind: 'skip', n: 2 },
+  { text: 'Ring gelmedi. Yokuşu yürüdün. 1 tur atla ve "bir daha asla" de.', kind: 'skip', n: 1 },
+  { text: 'Yemekhane\'de sadece 2 turnike açık. Sıra sende bitti, 150 YL öde.', kind: 'money', amount: -150 },
+  { text: 'Kütüphanede yer bulamadın, merdivenlerde çalıştın. 100 YL ceza + bel ağrısı.', kind: 'money', amount: -100 },
+  { text: 'Kendi fakültene girdin, herkes seni tanıdı. 150 YL al (aidiyet parası).', kind: 'money', amount: 150 },
+  { text: 'Büyük Ev\'de otururken hesap "kişi başı" geldi. 120 YL öde.', kind: 'money', amount: -120 },
+  { text: 'Kampüs köpekleri seni takip etti. 3 kare geri git.', kind: 'back', n: 3 },
+  { text: 'Kaloriferler çalışmıyor. Mont + bere + eldivenle derse girdin. 1 tur atla.', kind: 'skip', n: 1 },
+  { text: 'Fotokopici "bugün makine bozuk" dedi. 80 YL ceza.', kind: 'money', amount: -80 },
+  { text: 'Orta Bahçe\'de yer buldun, güneş açtı. 100 YL al.', kind: 'money', amount: 100 },
+  { text: 'Teknopark\'ta "stajyer arıyoruz" yazısını gördün. 200 YL al.', kind: 'money', amount: 200 },
+  { text: 'Yemekhane menüsü "tavuk" çıktı. Herkes senin kadar şanslı değil, 50 YL al.', kind: 'money', amount: 50 },
+  { text: '41AT dolu geçti. 1 tur bekle ve içinden küfret.', kind: 'skip', n: 1 },
+  { text: 'Wi-Fi çekmiyor, ödevi son dakikada gönderemedin. 120 YL ceza.', kind: 'money', amount: -120 },
+  { text: 'Fakülte binanda asansör bozuk. 2 kare geri git (merdiven hakkın).', kind: 'back', n: 2 },
 ];
 
-const CHEST = [ // Kampüs Dedikodusu
-  { text: 'Hocan bir not hatasını düzeltti. Başlangıca ilerle.', kind: 'moveTo', target: 0 },
-  { text: 'Erasmus hibesi onaylandı: 200 YL al.', kind: 'money', amount: 200 },
-  { text: 'Doğum günün! Her oyuncu sana 10 YL verir.', kind: 'collectEach', amount: 10 },
-  { text: 'Sağlık merkezinde muayene: 50 YL öde.', kind: 'money', amount: -50 },
-  { text: 'Eski ders kitaplarını sattın: 45 YL al.', kind: 'money', amount: 45 },
-  { text: 'Disiplin affı çıktı. Bu kartı saklayabilirsin.', kind: 'jailCard' },
-  { text: 'Projeyi birinden kopyaladığın anlaşıldı. Disiplin Kurulu\'na git.', kind: 'jail' },
-  { text: 'Yaz stajı maaşın yattı: 100 YL al.', kind: 'money', amount: 100 },
-  { text: 'Bitirme projesi için 3D baskı: 100 YL öde.', kind: 'money', amount: -100 },
-  { text: 'Ders kaydında hata, ek harç: 50 YL öde.', kind: 'money', amount: -50 },
-  { text: 'Ev arkadaşın sonunda borcunu ödedi: 25 YL al.', kind: 'money', amount: 25 },
-  { text: 'Bahar şenliği bileti: 20 YL öde.', kind: 'money', amount: -20 },
-  { text: 'Binalarına bakım: ev başı 40 YL, otel başı 115 YL.', kind: 'repairs', house: 40, hotel: 115 },
+const CHEST = [ // Kader kartları — Kampüs Dedikodusu destesi
+  { text: 'Disiplin soruşturması açıldı. Doğrudan Disiplin Kurulu\'na git. (Nedenini sen de bilmiyorsun.)', kind: 'jail' },
+  { text: 'Yemekhane zammı geldi. Her oyuncuya 50 YL öde (dayanışma).', kind: 'payEach', amount: 50 },
+  { text: 'Bahar Şenliği yine ertelendi. 150 YL öde ve hayal kırıklığını yaşa.', kind: 'money', amount: -150 },
+  { text: 'Erasmus kazandın! 300 YL al ve 2 kare ilerle. (Sonra vize reddedilir belki.)', kind: 'money', amount: 300, move: 2 },
+  { text: 'Öğrenci işleri "sistemde gözükmüyor" dedi. 1 tur bekle.', kind: 'skip', n: 1 },
+  { text: 'Rektörlük "öngörülemeyen teknik sorun" açıkladı. Herkes 40 YL ödesin.', kind: 'allPay', amount: 40 },
+  { text: 'Kendi fakülten tadilatta. En yakın rakip fakülteye git ve üzül.', kind: 'nearest', target: 'faculty' },
+  { text: 'Kulüp kapatıldı. Disiplin Kurulu\'na git (ifade özgürlüğü cezan).', kind: 'jail' },
+  { text: 'Otoparka girdin, HGS kesti. 250 YL öde.', kind: 'money', amount: -250 },
+  { text: 'Orta Bahçe\'de stant açtın, 3 kişi geldi. 50 YL al (en azından denedin).', kind: 'money', amount: 50 },
+  { text: 'Yemekhanede pilavdan saç çıktı. 100 YL tazminat al.', kind: 'money', amount: 100 },
+  { text: 'Fakülte aidiyetin zirve yaptı. Sahip olduğun her fakülte için 60 YL al.', kind: 'perOwned', amount: 60, filter: 'faculty' },
+  { text: 'Sınavda "bu konuyu işlemedik" dedin. Hoca gülümsedi. 1 tur atla.', kind: 'skip', n: 1 },
+  { text: 'Kampüste yağmur yağdı, şemsiyen yok. 80 YL ceza (ıslandın).', kind: 'money', amount: -80 },
+  { text: 'Büyük Ev\'de "öğrenci menüsü" diye pahalı şey yedin. 130 YL öde.', kind: 'money', amount: -130 },
 ];
+
+// Fakülte kareleri (kartlarda "fakülte" diye geçenler)
+const isFaculty = (sq) => sq.type === 'property' && /Fakültesi$/.test(sq.name);
 
 const isOwnable = sq => sq.type === 'property' || sq.type === 'transit' || sq.type === 'utility';
 
 if (BOARD.length !== 40) throw new Error('Tahta 40 kare olmalı');
 
-module.exports = { BOARD, GROUPS, CHANCE, CHEST, isOwnable };
+module.exports = { isFaculty, BOARD, GROUPS, CHANCE, CHEST, isOwnable };

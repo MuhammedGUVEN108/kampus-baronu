@@ -87,7 +87,7 @@ class Game {
     let base = name, k = 2;
     while (this.players.some((p) => p.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) name = `${base} ${k++}`;
     const color = COLORS.find((c) => !this.players.some((p) => p.color === c));
-    const p = { id, name, color, money: START_MONEY, pos: 0, inJail: false, jailTurns: 0, jailCards: 0, bankrupt: false, connected: true, creditor: null };
+    const p = { id, name, color, money: START_MONEY, pos: 0, inJail: false, jailTurns: 0, jailCards: 0, skipTurns: 0, bankrupt: false, connected: true, creditor: null };
     this.players.push(p);
     if (!this.hostId) this.hostId = id;
     this.addLog(`${name} odaya katıldı`);
@@ -204,10 +204,20 @@ class Game {
   nextTurn() {
     if (this.phase !== 'playing') return;
     const n = this.players.length;
-    for (let k = 1; k <= n; k++) {
-      const idx = (this.current + k) % n;
-      if (!this.players[idx].bankrupt) { this.current = idx; break; }
+    let idx = this.current;
+    // "tur bekle" kartı olanların sırası atlanır; her atlamada bekleme bir azalır
+    for (let guard = 0; guard < n * 20; guard++) {
+      idx = (idx + 1) % n;
+      const q = this.players[idx];
+      if (q.bankrupt) continue;
+      if (q.skipTurns > 0 && this.alive().length > 1) {
+        q.skipTurns--;
+        this.addLog(`${q.name} bu turu bekliyor${q.skipTurns ? ` (${q.skipTurns} tur daha)` : ''}`);
+        continue;
+      }
+      break;
     }
+    this.current = idx;
     this.turn = newTurn();
     this.turnNo++;
     this.addLog(`Sıra: ${this.cur().name}`);
@@ -293,12 +303,16 @@ class Game {
     switch (c.kind) {
       case 'money':
         if (c.amount >= 0) p.money += c.amount; else this.pay(p, null, -c.amount, 'kart');
+        if (c.move) this.moveBy(p, c.move);
         break;
       case 'moveTo': this.moveTo(p, c.target); break;
       case 'back': this.moveBy(p, -c.n); break;
       case 'nearest': {
-        let j = p.pos;
-        do { j = (j + 1) % 40; } while (B.BOARD[j].type !== c.target);
+        const fits = c.target === 'faculty' ? B.isFaculty : (sq) => sq.type === c.target;
+        // "rakip" fakülte: mümkünse oyuncunun kendisine ait olmayan ilk fakülte
+        const near = (ok) => { for (let k = 1; k <= 40; k++) { const j = (p.pos + k) % 40; if (fits(B.BOARD[j]) && ok(j)) return j; } return -1; };
+        let j = c.target === 'faculty' ? near((i) => this.props[i].owner !== p.id) : -1;
+        if (j < 0) j = near(() => true);
         this.moveTo(p, j);
         break;
       }
@@ -306,6 +320,17 @@ class Game {
       case 'jailCard': p.jailCards++; break;
       case 'payEach': for (const o of others) this.pay(p, o, c.amount, 'kart'); break;
       case 'collectEach': for (const o of others) this.pay(o, p, c.amount, 'kart'); break;
+      case 'allPay': for (const o of this.alive()) this.pay(o, null, c.amount, 'kart'); break;
+      case 'perOwned': {
+        const k = B.BOARD.filter((sq) => B.isFaculty(sq) && this.props[sq.i].owner === p.id).length;
+        if (k) { p.money += k * c.amount; this.addLog(`${p.name}, ${k} fakülte için ${k * c.amount} YL aldı`); }
+        else this.addLog(`${p.name} hiç fakülteye sahip değil, bir şey alamadı`);
+        break;
+      }
+      case 'skip':
+        p.skipTurns = (p.skipTurns || 0) + c.n;
+        if (this.cur() === p) this.turn.hasRolled = true; // çift atmış olsa bile turu biter
+        break;
       case 'repairs': {
         let cost = 0;
         for (const [i, pr] of Object.entries(this.props)) {
@@ -614,7 +639,7 @@ class Game {
       hostId: this.hostId,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, color: p.color, money: p.money, pos: p.pos, inJail: p.inJail,
-        jailTurns: p.jailTurns, jailCards: p.jailCards, bankrupt: p.bankrupt, connected: p.connected,
+        jailTurns: p.jailTurns, jailCards: p.jailCards, skipTurns: p.skipTurns || 0, bankrupt: p.bankrupt, connected: p.connected,
       })),
       props: this.props,
       current: this.phase === 'playing' && cur ? cur.id : null,
