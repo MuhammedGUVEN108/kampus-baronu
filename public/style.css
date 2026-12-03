@@ -417,3 +417,97 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 .tp-radio input { width: auto; accent-color: var(--cyan); }
 .plate { cursor: default; }
 @media (max-width: 980px) { .test-panel { left: 8px; right: 8px; width: auto; top: 8px; bottom: 90px; } }
+
+/* =====================================================================
+   KÂĞIT TAHTA — arayüz koyu/modern kalır, tahta basılı karton gibi görünür
+   ===================================================================== */
+.board {
+  --paper: #f5efdc;
+  --paper-2: #efe7cf;
+  --felt: #d6e6cf;
+  --ink: #17181c;
+  --ink-2: #4a4a48;
+  background: var(--ink);                       /* hücre aralıkları = baskı çizgileri */
+  gap: 1px;
+  padding: calc(var(--u) * .55);
+  border-radius: calc(var(--u) * .9);
+  box-shadow:
+    0 0 0 calc(var(--u) * .5) #fbf6e6,          /* kartonun beyaz kenarı */
+    0 0 0 calc(var(--u) * .62) #c9bf9f,
+    0 calc(var(--u) * 1.2) 0 calc(var(--u) * .3) #8f8669,  /* karton kalınlığı */
+    0 calc(var(--u) * 5) calc(var(--u) * 7) rgba(0, 0, 0, .65);
+}
+.cell {
+  border-radius: 0; box-shadow: none;
+  background:
+    radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.35), transparent 60%),
+    var(--paper);
+  color: var(--ink);
+}
+.cell:hover { background: #fff8e2; }
+.cell .nm {
+  color: var(--ink); font-weight: 800; text-transform: uppercase; letter-spacing: 0; font-size: .7em; line-height: 1.12;
+  word-break: normal; overflow-wrap: break-word; hyphens: manual;
+}
+.dock { width: max-content; flex-wrap: nowrap; }
+.dock .msg { white-space: nowrap; }
+@media (max-width: 980px) {
+  .dock { width: auto; flex-wrap: wrap; }
+  .dock .msg { white-space: normal; flex-basis: 100%; text-align: center; }
+}
+.cell .pr { color: var(--ink-2); font-weight: 700; }
+.cell .ic { color: var(--ink); opacity: .85; }
+.cell .bar { box-shadow: none; }
+.cell.s-b .bar { border-bottom: 1px solid var(--ink); }
+.cell.s-t .bar { border-top: 1px solid var(--ink); }
+.cell.s-l .bar { border-left: 1px solid var(--ink); }
+.cell.s-r .bar { border-right: 1px solid var(--ink); }
+.cell.corner { background: var(--paper-2); }
+.cell.corner .ic { color: var(--ink); filter: none; opacity: 1; }
+.cell.corner .nm { font-family: var(--display); text-transform: uppercase; font-size: .95em; letter-spacing: .03em; }
+.cell[data-i="0"] .ic { color: #c8342b; filter: none; }
+.cell[data-i="10"] .ic { color: #2366a8; filter: none; }
+.cell[data-i="20"] .ic { color: #2e8a4f; filter: none; }
+.cell[data-i="30"] .ic { color: #c8342b; filter: none; }
+/* sahipli kare: oyuncu renginde iç çerçeve + köşede küçük damga */
+.cell.owned { box-shadow: inset 0 0 0 calc(var(--u) * .38) var(--owner); }
+.cell.owned::before {
+  content: ""; position: absolute; width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border-radius: 50%;
+  background: var(--owner); border: 1px solid var(--ink); right: calc(var(--u) * .5); bottom: calc(var(--u) * .5);
+}
+.cell.mort { filter: grayscale(.85) brightness(.92); }
+.cell.mort::after { color: #b3261e; text-shadow: none; background: rgba(245,239,220,.55); inset: 30% 0 auto 0; padding: 2px 0; }
+.cell.land { animation: landPaper .7s ease-out; }
+@keyframes landPaper { 0% { background: #fff3a6; } }
+.house { background: #2e8a4f; border: 1px solid var(--ink); box-shadow: none; }
+.hotel { background: #c8342b; border: 1px solid var(--ink); box-shadow: none; }
+
+/* orta alan: açık yeşilimsi baskı yüzeyi */
+.mid {
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255,255,255,.45), transparent 65%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.018) 0 1px, transparent 1px 3px),
+    var(--felt);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.emblem svg { color: #e1a400; filter: drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+.emblem .t { color: var(--ink); text-shadow: none; text-transform: uppercase; letter-spacing: -.01em; font-size: calc(var(--u) * 5); }
+.emblem .s { color: var(--ink-2); font-weight: 700; }
+/* kart desteleri: tahtaya basılı kart yuvasının üstünde duran desteler */
+.deck {
+  color: var(--ink); border: 1px solid var(--ink);
+  box-shadow: 0 calc(var(--u)*.25) 0 #e9e1c8, 0 calc(var(--u)*.3) 0 var(--ink), 0 calc(var(--u)*.55) 0 #e9e1c8, 0 calc(var(--u)*.6) 0 var(--ink), 0 calc(var(--u)*1.4) calc(var(--u)*1.6) rgba(0,0,0,.25);
+  outline: 1px dashed rgba(23,24,28,.45); outline-offset: calc(var(--u) * .9);
+}
+.deck.chance { background: #f6a33a; }
+.deck.chest { background: #8fcde9; color: var(--ink); }
+/* zarlar ve piyonlar kâğıt üstünde: neon yerine gerçek gölge */
+.face { background: linear-gradient(145deg, #ffffff, #ecebe6); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 0 calc(var(--u)*.8) rgba(0,0,0,.12); }
+.face i { background: var(--ink); }
+.face.f1 i.on { background: #c8342b; }
+.pawn-shadow { background: radial-gradient(closest-side, rgba(0,0,0,.45), transparent); }
+.pawn-body .base { box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.pawn.me .base { box-shadow: 0 0 0 2px #e1a400, 0 0 0 3px var(--ink); }
+/* giriş ekranındaki dönen tahta da kâğıt olsun ama gece masasında dursun */
+.preview-stage .board { filter: drop-shadow(0 30px 40px rgba(0,0,0,.5)); }

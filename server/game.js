@@ -216,7 +216,7 @@ class Game {
   // ---------- hareket ----------
   collectGo(p) {
     p.money += GO_SALARY;
-    this.addLog(`${p.name} başlangıçtan geçti, ${GO_SALARY}₺ burs aldı`);
+    this.addLog(`${p.name} başlangıçtan geçti, ${GO_SALARY} YL burs aldı`);
   }
   moveBy(p, n) {
     if (n >= 0) {
@@ -277,7 +277,7 @@ class Game {
     from.money -= amount;
     if (to) to.money += amount;
     if (from.money < 0) from.creditor = to ? to.id : null;
-    this.addLog(`${from.name} → ${to ? to.name : 'Banka'}: ${amount}₺ (${reason})`);
+    this.addLog(`${from.name} → ${to ? to.name : 'Banka'}: ${amount} YL (${reason})`);
   }
 
   drawCard(p, deck) {
@@ -330,7 +330,7 @@ class Game {
     p.money -= sq.price;
     this.props[i].owner = p.id;
     this.turn.pendingBuy = null;
-    this.addLog(`${p.name}, ${sq.name} aldı (${sq.price}₺)`);
+    this.addLog(`${p.name}, ${sq.name} aldı (${sq.price} YL)`);
   }
   decline(p) {
     this.requireTurn(p);
@@ -372,7 +372,7 @@ class Game {
     const cost = B.GROUPS[sq.group].houseCost;
     if (p.money < cost) fail('Paran yetmiyor');
     p.money -= cost; pr.houses++;
-    this.addLog(`${p.name}, ${sq.name} üzerine ${pr.houses === 5 ? 'otel' : pr.houses + '. ev'} kurdu (${cost}₺)`);
+    this.addLog(`${p.name}, ${sq.name} üzerine ${pr.houses === 5 ? 'otel' : pr.houses + '. ev'} kurdu (${cost} YL)`);
   }
   sellHouse(p, i) {
     this.requirePlaying();
@@ -383,7 +383,7 @@ class Game {
     if (pr.houses < Math.max(...grp.map((j) => this.props[j].houses))) fail('Önce setteki en çok binalı yerden sat');
     const refund = Math.floor(B.GROUPS[sq.group].houseCost / 2);
     pr.houses--; p.money += refund;
-    this.addLog(`${p.name}, ${sq.name} üzerindeki bir binayı sattı (+${refund}₺)`);
+    this.addLog(`${p.name}, ${sq.name} üzerindeki bir binayı sattı (+${refund} YL)`);
   }
   mortgage(p, i) {
     this.requirePlaying();
@@ -393,7 +393,7 @@ class Game {
     if (this.groupHasHouses(i)) fail('Önce setteki binaları sat');
     const v = Math.floor(sq.price / 2);
     pr.mortgaged = true; p.money += v;
-    this.addLog(`${p.name}, ${sq.name} yerini ipotek etti (+${v}₺)`);
+    this.addLog(`${p.name}, ${sq.name} yerini ipotek etti (+${v} YL)`);
   }
   unmortgage(p, i) {
     this.requirePlaying();
@@ -403,7 +403,7 @@ class Game {
     const cost = Math.ceil(sq.price * 0.55);
     if (p.money < cost) fail('Paran yetmiyor');
     pr.mortgaged = false; p.money -= cost;
-    this.addLog(`${p.name}, ${sq.name} ipoteğini kaldırdı (${cost}₺)`);
+    this.addLog(`${p.name}, ${sq.name} ipoteğini kaldırdı (${cost} YL)`);
   }
 
   // ---------- iflas ----------
@@ -541,7 +541,7 @@ class Game {
         if (!isInt(m) || m < -100000 || m > 10000000) fail('Geçersiz miktar');
         p.money = m;
         if (m < 0) p.creditor = null;
-        T(`${p.name} bakiyesi ${m}₺ yapıldı`);
+        T(`${p.name} bakiyesi ${m} YL yapıldı`);
         break;
       }
       case 'setOwner': {

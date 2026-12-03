@@ -23,7 +23,7 @@
   const reducedPref = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // arka plandaki sekmede zamanlayıcılar yavaşlar; animasyonu atla ki geri dönünce tahta güncel olsun
   const fast = () => reducedPref || document.hidden;
-  const fmt = (n) => `${Number(n).toLocaleString('tr-TR')}₺`;
+  const fmt = (n) => `${Number(n).toLocaleString('tr-TR')} YL`;
   function toast(msg, err) {
     const t = h('div', { class: 'toast' + (err ? ' err' : '') }, msg);
     $('#toasts').append(t);
@@ -310,7 +310,7 @@
         urlCode ? null : h('div', { style: { 'margin-top': '12px' } }, h('button', { class: 'btn primary big', style: { width: '100%' }, onclick: create }, 'Yeni masa kur')),
         h('div', { class: 'or' }, urlCode ? 'Oda kodu' : 'Arkadaşının masasına otur'),
         h('div', { class: 'row' }, code, h('button', { class: urlCode ? 'btn primary' : 'btn cyan', onclick: join }, 'Katıl'))),
-      h('p', { class: 'fine' }, '2–6 oyuncu. Kayıt yok, telefonda da oynanır.'),
+      h('p', { class: 'fine' }, '2–6 oyuncu. Kayıt yok, telefonda da oynanır. Para birimi Yıldız Tozu (YL).'),
       S.testMode && !urlCode ? testCard(getName) : null,
     ]));
     (urlCode ? name : name).focus();
@@ -498,7 +498,7 @@
         if (m.inJail) {
           msg.push(h('div', { class: 'msg' }, `Disiplin Kurulu'ndasın (${m.jailTurns}/3). Çift atarsan çıkarsın.`));
           btns.push(h('button', { class: 'btn primary big', disabled: m.money < 0, onclick: () => act('roll') }, 'Çift dene', h('span', { class: 'kbd' }, 'Boşluk')));
-          btns.push(h('button', { class: 'btn', disabled: m.money < 50, onclick: () => act('payJail') }, '50₺ ceza öde'));
+          btns.push(h('button', { class: 'btn', disabled: m.money < 50, onclick: () => act('payJail') }, '50 YL ceza öde'));
           if (m.jailCards) btns.push(h('button', { class: 'btn cyan', onclick: () => act('useJailCard') }, icon('ticket'), 'Af kartını kullan'));
         } else {
           if (t.doubles > 0) msg.push(h('div', { class: 'msg' }, 'Çift attın, bir daha at.'));
@@ -579,8 +579,8 @@
     const close = h('button', { class: 'btn', onclick: closeLayer }, 'Kapat');
     if (!ownable(sq)) {
       const desc = {
-        go: 'Buradan her geçişinde 200₺ burs alırsın.',
-        jail: 'Ziyarete geldiysen bir şey olmaz. Cezalıysan çift atman, 50₺ ödemen ya da af kartı kullanman gerekir.',
+        go: 'Buradan her geçişinde 200 YL burs alırsın.',
+        jail: 'Ziyarete geldiysen bir şey olmaz. Cezalıysan çift atman, 50 YL ödemen ya da af kartı kullanman gerekir.',
         parking: 'Çimlere uzan, nefeslen. Burada bir şey olmaz.',
         gotojail: 'Doğrudan Disiplin Kurulu\'na gidersin. Başlangıçtan geçsen de burs alamazsın.',
         chance: 'Rektörlük Duyurusu destesinden bir kart çekersin.',
@@ -780,8 +780,8 @@
         b('Işınla, kareyi oynat', () => debug('teleport', { pid: pid(), i: +tpSq.value, land: true }), 'cyan'),
         b('Sadece taşı', () => debug('teleport', { pid: pid(), i: +tpSq.value, land: false })))),
       sec('Para', row(money, b('Bakiyeyi ayarla', () => debug('setMoney', { pid: pid(), money: Math.round(+money.value) }), 'cyan')),
-        row(b('+500₺', () => debug('setMoney', { pid: pid(), money: player(pid()).money + 500 })),
-          b('−500₺', () => debug('setMoney', { pid: pid(), money: player(pid()).money - 500 })),
+        row(b('+500 YL', () => debug('setMoney', { pid: pid(), money: player(pid()).money + 500 })),
+          b('−500 YL', () => debug('setMoney', { pid: pid(), money: player(pid()).money - 500 })),
           b('Borca sok', () => debug('setMoney', { pid: pid(), money: -300 }), 'danger'))),
       sec('Tapu', ownSq,
         row(b('Hedefe ver', () => debug('setOwner', { i: +ownSq.value, pid: pid() }), 'cyan'), b('Bankaya geri al', () => debug('setOwner', { i: +ownSq.value, pid: null }))),
