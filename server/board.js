@@ -36,7 +36,7 @@ const BOARD = [
   P('Sanat ve Tasarım Fakültesi', 'Sanat ve Tasarım', 'acikmavi', 100, [6, 30, 90, 270, 400, 550]),
   P('İktisadi ve İdari Bilimler Fakültesi', 'İİBF', 'acikmavi', 120, [8, 40, 100, 300, 450, 600]),
   { type: 'jail', name: 'Disiplin Kurulu', short: 'Disiplin' },
-  P('21co', '21co', 'pembe', 140, [10, 50, 150, 450, 625, 750]),
+  Object.assign(P('21co', '21co', 'pembe', 140, [10, 50, 150, 450, 625, 750]), { keepCase: true }), // marka adı: karede küçük harf kalsın
   U('Kampüs Wi-Fi', 'Wi-Fi'),
   P('Büyük Ev', 'Büyük Ev', 'pembe', 140, [10, 50, 150, 450, 625, 750]),
   P('Hokka', 'Hokka', 'pembe', 160, [12, 60, 180, 500, 700, 900]),

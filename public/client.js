@@ -174,7 +174,7 @@
   function buildBoard(withPieces) {
     const cells = S.board.map((sq) => {
       const [r, c] = cellPos(sq.i), side = cellSide(sq.i), kids = [];
-      if (sq.type === 'property') kids.push(h('div', { class: 'bar' }), h('div', { class: 'nm' }, sq.short), h('div', { class: 'pr' }, fmt(sq.price)));
+      if (sq.type === 'property') kids.push(h('div', { class: 'bar' }), h('div', { class: sq.keepCase ? 'nm keep' : 'nm' }, sq.short), h('div', { class: 'pr' }, fmt(sq.price)));
       // Başla köşesi: FSM Yurdu tarafı A Kapısı, Çukursaray tarafı B Kapısı, köşegende BAŞLA
       else if (sq.type === 'go') kids.push(h('div', { class: 'gate a' }, 'Kapısı'), h('div', { class: 'gate b' }, 'Kapısı'),
         h('div', { class: 'go-mark' }, sq.short));
