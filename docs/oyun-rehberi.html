@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Kampüs Baronu — Oyun Rehberi</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 16mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #17181c; font-size: 9.6pt; line-height: 1.38; margin: 0; }
+  main { max-width: 186mm; margin: 0 auto; }
+  header.cover { border-bottom: 2.5pt solid #17181c; padding-bottom: 8pt; margin-bottom: 12pt; display: flex; justify-content: space-between; align-items: flex-end; gap: 16pt; }
+  header.cover h1 { font-size: 26pt; line-height: 1; margin: 0; letter-spacing: -.02em; }
+  header.cover p { margin: 4pt 0 0; color: #4a4a48; max-width: 115mm; }
+  header.cover .meta { text-align: right; font-size: 8.5pt; color: #4a4a48; white-space: nowrap; }
+  h2 { font-size: 14pt; margin: 18pt 0 6pt; padding-top: 4pt; border-top: 1pt solid #17181c; break-after: avoid; }
+  h2 small { font-weight: 400; color: #4a4a48; font-size: 9pt; margin-left: 6pt; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
+  h3 .sub { font-weight: 400; color: #4a4a48; font-size: 8.8pt; margin-left: 4pt; }
+  p.note { color: #4a4a48; margin: 0 0 6pt; max-width: 165mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2pt 0 4pt; }
+  th, td { border-bottom: .5pt solid #b9b4a3; padding: 2.6pt 4pt; text-align: left; vertical-align: top; }
+  thead th { border-bottom: 1.2pt solid #17181c; font-size: 8.4pt; color: #4a4a48; font-weight: 600; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  tr.muted td { color: #4a4a48; }
+  td.n, th.n { width: 7mm; color: #7a776d; text-align: right; padding-right: 6pt; }
+  td.r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.arrow { width: 5mm; color: #9a9585; text-align: center; padding: 2.6pt 0; }
+  .left { color: #4a4a48; }
+  .sw { display: inline-block; width: 7pt; height: 7pt; border: .5pt solid #17181c; margin-right: 5pt; vertical-align: -.5pt; }
+  .sw.none { border-color: transparent; }
+  table.rent { font-size: 8.4pt; }
+  table.tight { font-size: 8.9pt; }
+  table.tight th, table.tight td { padding: 1.7pt 4pt; }
+  table.groups td:first-child { white-space: nowrap; }
+  table.rent th, table.rent td { padding: 2.2pt 3pt; }
+  table.cards td:nth-child(3) { width: 62mm; color: #33332f; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  ol.rules { padding-left: 15pt; margin: 4pt 0; }
+  ol.rules li { margin-bottom: 4pt; break-inside: avoid; }
+  ol.rules b { font-weight: 650; }
+  .box { border: 1pt solid #17181c; padding: 6pt 8pt; margin: 6pt 0; break-inside: avoid; }
+  .page-break { break-before: page; }
+  footer { margin-top: 16pt; padding-top: 6pt; border-top: .5pt solid #b9b4a3; font-size: 7.8pt; color: #7a776d; }
+  @media screen { body { background: #e9e6dc; } main { background: #fff; padding: 14mm 13mm; margin: 10mm auto; box-shadow: 0 2px 14px rgba(0,0,0,.15); } }
+</style></head>
+<body><main>
+<header class="cover">
+  <div><h1>Kampüs Baronu</h1>
+  <p>Oyun rehberi: tahta, tapular, kartlar ve kurallar. Her tabloda solda klasik İstanbul Monopoly’deki karşılığı, sağda Kampüs Baronu’ndaki hali yazar.</p></div>
+  <div class="meta">Yıldız Teknik sürümü<br>4 Aralık 2026</div>
+</header>
+
+<h2>Terimler <small>klasik oyun → Kampüs Baronu</small></h2>
+<table><thead><tr><th>İstanbul Monopoly</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody>
+<tr><td class="left">Para birimi: Türk lirası (₺)</td><td class="arrow">→</td><td><b>Yıldız Tozu (YL)</b></td></tr><tr><td class="left">Başlangıç parası</td><td class="arrow">→</td><td><b>1.500&nbsp;YL</b></td></tr><tr><td class="left">Başlangıç’tan geçince 200 alınır</td><td class="arrow">→</td><td><b>BAŞLA’dan geçince 200&nbsp;YL burs</b></td></tr><tr><td class="left">Başlangıç karesi</td><td class="arrow">→</td><td><b>BAŞLA: bir yanı A Kapısı, bir yanı B Kapısı</b></td></tr><tr><td class="left">Kodes (hapis)</td><td class="arrow">→</td><td><b>Disiplin Kurulu</b></td></tr><tr><td class="left">Kodes’e Gir</td><td class="arrow">→</td><td><b>Kopya Çekerken Yakalandın!</b></td></tr><tr><td class="left">Ücretsiz Otopark</td><td class="arrow">→</td><td><b>Orta Bahçe</b></td></tr><tr><td class="left">Şans kartları</td><td class="arrow">→</td><td><b>Rektörlük Duyurusu (Şans kartları)</b></td></tr><tr><td class="left">Kamu Fonu kartları</td><td class="arrow">→</td><td><b>Kampüs Dedikodusu (Kader kartları)</b></td></tr><tr><td class="left">Kodes’ten Ücretsiz Çık kartı</td><td class="arrow">→</td><td><b>Disiplin affı kartı (şu an destelerde yok)</b></td></tr><tr><td class="left">Gelir Vergisi</td><td class="arrow">→</td><td><b>Harç Ödemesi: 200&nbsp;YL</b></td></tr><tr><td class="left">Lüks Vergisi</td><td class="arrow">→</td><td><b>Bütünleme Ücreti: 100&nbsp;YL</b></td></tr><tr><td class="left">Tren garları ve vapur iskeleleri (4)</td><td class="arrow">→</td><td><b>Hatlar: M1A, Kampüs İçi Ring, M1B, 41AT</b></td></tr><tr><td class="left">Elektrik ve Sular İdaresi</td><td class="arrow">→</td><td><b>Kampüs Wi-Fi ve Kampüs Enerji</b></td></tr><tr><td class="left">Semtler (22)</td><td class="arrow">→</td><td><b>Yurtlar, fakülteler ve kampüs mekânları (22)</b></td></tr><tr><td class="left">Ev ve otel</td><td class="arrow">→</td><td><b>Ev ve otel (aynı)</b></td></tr>
+</tbody></table>
+
+<h2>Renk grupları <small>22 mülk, 8 set</small></h2>
+<table class="groups"><thead><tr><th>Renk</th><th>İstanbul Monopoly</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody><tr><td><i class="sw" style="background:#8b5a2b"></i>Kahverengi</td>
+  <td>Kasımpaşa, Dolapdere</td><td class="arrow">→</td>
+  <td><b>Yurtlar</b>: FSM Yurdu, Gülbahar Hatun Yurdu</td></tr><tr><td><i class="sw" style="background:#5bb8dc"></i>Açık mavi</td>
+  <td>Sultanahmet, Karaköy, Sirkeci</td><td class="arrow">→</td>
+  <td><b>Sanat ve Sosyal</b>: Mimarlık Fakültesi, Sanat ve Tasarım Fakültesi, İktisadi ve İdari Bilimler Fakültesi</td></tr><tr><td><i class="sw" style="background:#d6439b"></i>Pembe</td>
+  <td>Beyoğlu, Beşiktaş, Taksim</td><td class="arrow">→</td>
+  <td><b>Yeme-İçme</b>: 21co, Büyük Ev, Hokka</td></tr><tr><td><i class="sw" style="background:#f28c28"></i>Turuncu</td>
+  <td>Harbiye, Şişli, Mecidiyeköy</td><td class="arrow">→</td>
+  <td><b>Kampüs Hayatı</b>: Yemekhane, Kulüpler Vadisi, Festival Alanı</td></tr><tr><td><i class="sw" style="background:#d7263d"></i>Kırmızı</td>
+  <td>Bostancı, Erenköy, Caddebostan</td><td class="arrow">→</td>
+  <td><b>Kültür ve Tarih</b>: Merkez Kütüphane, Tarihi Hamam, Kongre Merkezi</td></tr><tr><td><i class="sw" style="background:#e8b31a"></i>Sarı</td>
+  <td>Nişantaşı, Teşvikiye, Maçka</td><td class="arrow">→</td>
+  <td><b>Mühendislik I</b>: Elektrik-Elektronik Fakültesi, Makine Fakültesi, İnşaat Fakültesi</td></tr><tr><td><i class="sw" style="background:#2e9e5b"></i>Yeşil</td>
+  <td>Levent, Etiler, Bebek</td><td class="arrow">→</td>
+  <td><b>Mühendislik II</b>: Kimya-Metalurji Fakültesi, Gemi İnşaatı ve Denizcilik Fakültesi, Bilgisayar ve Bilişim Bilimleri Fakültesi</td></tr><tr><td><i class="sw" style="background:#1d3a8a"></i>Lacivert</td>
+  <td>Tarabya, Yeniköy</td><td class="arrow">→</td>
+  <td><b>Zirve</b>: Yıldız Teknopark, Çukursaray</td></tr></tbody></table>
+
+<h2 class="page-break">Tahta, kare kare <small>BAŞLA’dan başlayıp saat yönünün tersine</small></h2>
+<table class="tight"><thead><tr><th class="n">#</th><th>İstanbul Monopoly</th><th class="arrow"></th><th>Kampüs Baronu</th><th>Tür</th><th class="r">Fiyat</th></tr></thead>
+<tbody><tr class="muted">
+  <td class="n">0</td><td>Başlangıç</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>BAŞLA (A Kapısı / B Kapısı)</b></td><td>Köşe</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">1</td><td>Kasımpaşa</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#8b5a2b"></i><b>FSM Yurdu</b></td><td>Kahverengi</td>
+  <td class="r">60&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">2</td><td>Kamu Fonu</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Kampüs Dedikodusu</b></td><td>Kart</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">3</td><td>Dolapdere</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#8b5a2b"></i><b>Gülbahar Hatun Yurdu</b></td><td>Kahverengi</td>
+  <td class="r">60&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">4</td><td>Gelir Vergisi</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Harç Ödemesi</b></td><td>Ödeme</td>
+  <td class="r">öde 200&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">5</td><td>Haydarpaşa Garı</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d8232a"></i><b>M1A Metro Hattı</b></td><td>Ulaşım</td>
+  <td class="r">200&nbsp;YL</td></tr><tr class="">
+  <td class="n">6</td><td>Sultanahmet</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#5bb8dc"></i><b>Mimarlık Fakültesi</b></td><td>Açık mavi</td>
+  <td class="r">100&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">7</td><td>Şans</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Rektörlük Duyurusu</b></td><td>Kart</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">8</td><td>Karaköy</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#5bb8dc"></i><b>Sanat ve Tasarım Fakültesi</b></td><td>Açık mavi</td>
+  <td class="r">100&nbsp;YL</td></tr><tr class="">
+  <td class="n">9</td><td>Sirkeci</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#5bb8dc"></i><b>İktisadi ve İdari Bilimler Fakültesi</b></td><td>Açık mavi</td>
+  <td class="r">120&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">10</td><td>Kodes / Sadece Ziyaretçi</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Disiplin Kurulu (ziyaret / cezalı)</b></td><td>Köşe</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">11</td><td>Beyoğlu</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d6439b"></i><b>21co</b></td><td>Pembe</td>
+  <td class="r">140&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">12</td><td>Elektrik İdaresi</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Kampüs Wi-Fi</b></td><td>Hizmet</td>
+  <td class="r">150&nbsp;YL</td></tr><tr class="">
+  <td class="n">13</td><td>Beşiktaş</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d6439b"></i><b>Büyük Ev</b></td><td>Pembe</td>
+  <td class="r">140&nbsp;YL</td></tr><tr class="">
+  <td class="n">14</td><td>Taksim</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d6439b"></i><b>Hokka</b></td><td>Pembe</td>
+  <td class="r">160&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">15</td><td>Kadıköy Vapur İskelesi</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#1b3a8c"></i><b>Kampüs İçi Ring</b></td><td>Ulaşım</td>
+  <td class="r">200&nbsp;YL</td></tr><tr class="">
+  <td class="n">16</td><td>Harbiye</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#f28c28"></i><b>Yemekhane</b></td><td>Turuncu</td>
+  <td class="r">180&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">17</td><td>Kamu Fonu</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Kampüs Dedikodusu</b></td><td>Kart</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">18</td><td>Şişli</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#f28c28"></i><b>Kulüpler Vadisi</b></td><td>Turuncu</td>
+  <td class="r">180&nbsp;YL</td></tr><tr class="">
+  <td class="n">19</td><td>Mecidiyeköy</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#f28c28"></i><b>Festival Alanı</b></td><td>Turuncu</td>
+  <td class="r">200&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">20</td><td>Ücretsiz Otopark</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Orta Bahçe</b></td><td>Köşe</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">21</td><td>Bostancı</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d7263d"></i><b>Merkez Kütüphane</b></td><td>Kırmızı</td>
+  <td class="r">220&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">22</td><td>Şans</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Rektörlük Duyurusu</b></td><td>Kart</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">23</td><td>Erenköy</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d7263d"></i><b>Tarihi Hamam</b></td><td>Kırmızı</td>
+  <td class="r">220&nbsp;YL</td></tr><tr class="">
+  <td class="n">24</td><td>Caddebostan</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d7263d"></i><b>Kongre Merkezi</b></td><td>Kırmızı</td>
+  <td class="r">240&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">25</td><td>Kabataş Vapur İskelesi</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#d8232a"></i><b>M1B Metro Hattı</b></td><td>Ulaşım</td>
+  <td class="r">200&nbsp;YL</td></tr><tr class="">
+  <td class="n">26</td><td>Nişantaşı</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#e8b31a"></i><b>Elektrik-Elektronik Fakültesi</b></td><td>Sarı</td>
+  <td class="r">260&nbsp;YL</td></tr><tr class="">
+  <td class="n">27</td><td>Teşvikiye</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#e8b31a"></i><b>Makine Fakültesi</b></td><td>Sarı</td>
+  <td class="r">260&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">28</td><td>Sular İdaresi</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Kampüs Enerji</b></td><td>Hizmet</td>
+  <td class="r">150&nbsp;YL</td></tr><tr class="">
+  <td class="n">29</td><td>Maçka</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#e8b31a"></i><b>İnşaat Fakültesi</b></td><td>Sarı</td>
+  <td class="r">280&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">30</td><td>Kodes'e Gir</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Kopya Çekerken Yakalandın!</b></td><td>Köşe</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">31</td><td>Levent</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#2e9e5b"></i><b>Kimya-Metalurji Fakültesi</b></td><td>Yeşil</td>
+  <td class="r">300&nbsp;YL</td></tr><tr class="">
+  <td class="n">32</td><td>Etiler</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#2e9e5b"></i><b>Gemi İnşaatı ve Denizcilik Fakültesi</b></td><td>Yeşil</td>
+  <td class="r">300&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">33</td><td>Kamu Fonu</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Kampüs Dedikodusu</b></td><td>Kart</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">34</td><td>Bebek</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#2e9e5b"></i><b>Bilgisayar ve Bilişim Bilimleri Fakültesi</b></td><td>Yeşil</td>
+  <td class="r">320&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">35</td><td>Sirkeci Garı</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#0a7f5a"></i><b>41AT Otobüs Hattı</b></td><td>Ulaşım</td>
+  <td class="r">200&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">36</td><td>Şans</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Rektörlük Duyurusu</b></td><td>Kart</td>
+  <td class="r"></td></tr><tr class="">
+  <td class="n">37</td><td>Tarabya</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#1d3a8a"></i><b>Yıldız Teknopark</b></td><td>Lacivert</td>
+  <td class="r">350&nbsp;YL</td></tr><tr class="muted">
+  <td class="n">38</td><td>Lüks Vergisi</td><td class="arrow">→</td>
+  <td><i class="sw none"></i><b>Bütünleme Ücreti</b></td><td>Ödeme</td>
+  <td class="r">öde 100&nbsp;YL</td></tr><tr class="">
+  <td class="n">39</td><td>Yeniköy</td><td class="arrow">→</td>
+  <td><i class="sw" style="background:#1d3a8a"></i><b>Çukursaray</b></td><td>Lacivert</td>
+  <td class="r">400&nbsp;YL</td></tr></tbody></table>
+
+<h2 class="page-break">Tapular ve kiralar <small>tutarlar YL</small></h2>
+<p class="note">“Set” sütunu: bir grubun bütün yerleri aynı oyuncudaysa ve üzerlerinde bina yoksa arsa kirası iki katına çıkar. “Bina” bir ev ya da otel kurma bedelidir. İpotekli yerden kira alınmaz.</p>
+<table class="rent"><thead><tr><th>İstanbul</th><th>Kampüs Baronu</th><th class="r">Fiyat</th><th class="r">Arsa</th><th class="r">Set</th>
+<th class="r">1 ev</th><th class="r">2 ev</th><th class="r">3 ev</th><th class="r">4 ev</th><th class="r">Otel</th><th class="r">Bina</th><th class="r">İpotek</th></tr></thead>
+<tbody><tr><td>Kasımpaşa</td><td><i class="sw" style="background:#8b5a2b"></i><b>FSM Yurdu</b></td><td class="r">60&nbsp;YL</td>
+  <td class="r">2</td><td class="r">4</td>
+  <td class="r">10</td><td class="r">30</td><td class="r">90</td><td class="r">160</td><td class="r">250</td>
+  <td class="r">50</td><td class="r">30</td></tr><tr><td>Dolapdere</td><td><i class="sw" style="background:#8b5a2b"></i><b>Gülbahar Hatun Yurdu</b></td><td class="r">60&nbsp;YL</td>
+  <td class="r">4</td><td class="r">8</td>
+  <td class="r">20</td><td class="r">60</td><td class="r">180</td><td class="r">320</td><td class="r">450</td>
+  <td class="r">50</td><td class="r">30</td></tr><tr><td>Sultanahmet</td><td><i class="sw" style="background:#5bb8dc"></i><b>Mimarlık Fakültesi</b></td><td class="r">100&nbsp;YL</td>
+  <td class="r">6</td><td class="r">12</td>
+  <td class="r">30</td><td class="r">90</td><td class="r">270</td><td class="r">400</td><td class="r">550</td>
+  <td class="r">50</td><td class="r">50</td></tr><tr><td>Karaköy</td><td><i class="sw" style="background:#5bb8dc"></i><b>Sanat ve Tasarım Fakültesi</b></td><td class="r">100&nbsp;YL</td>
+  <td class="r">6</td><td class="r">12</td>
+  <td class="r">30</td><td class="r">90</td><td class="r">270</td><td class="r">400</td><td class="r">550</td>
+  <td class="r">50</td><td class="r">50</td></tr><tr><td>Sirkeci</td><td><i class="sw" style="background:#5bb8dc"></i><b>İktisadi ve İdari Bilimler Fakültesi</b></td><td class="r">120&nbsp;YL</td>
+  <td class="r">8</td><td class="r">16</td>
+  <td class="r">40</td><td class="r">100</td><td class="r">300</td><td class="r">450</td><td class="r">600</td>
+  <td class="r">50</td><td class="r">60</td></tr><tr><td>Beyoğlu</td><td><i class="sw" style="background:#d6439b"></i><b>21co</b></td><td class="r">140&nbsp;YL</td>
+  <td class="r">10</td><td class="r">20</td>
+  <td class="r">50</td><td class="r">150</td><td class="r">450</td><td class="r">625</td><td class="r">750</td>
+  <td class="r">100</td><td class="r">70</td></tr><tr><td>Beşiktaş</td><td><i class="sw" style="background:#d6439b"></i><b>Büyük Ev</b></td><td class="r">140&nbsp;YL</td>
+  <td class="r">10</td><td class="r">20</td>
+  <td class="r">50</td><td class="r">150</td><td class="r">450</td><td class="r">625</td><td class="r">750</td>
+  <td class="r">100</td><td class="r">70</td></tr><tr><td>Taksim</td><td><i class="sw" style="background:#d6439b"></i><b>Hokka</b></td><td class="r">160&nbsp;YL</td>
+  <td class="r">12</td><td class="r">24</td>
+  <td class="r">60</td><td class="r">180</td><td class="r">500</td><td class="r">700</td><td class="r">900</td>
+  <td class="r">100</td><td class="r">80</td></tr><tr><td>Harbiye</td><td><i class="sw" style="background:#f28c28"></i><b>Yemekhane</b></td><td class="r">180&nbsp;YL</td>
+  <td class="r">14</td><td class="r">28</td>
+  <td class="r">70</td><td class="r">200</td><td class="r">550</td><td class="r">750</td><td class="r">950</td>
+  <td class="r">100</td><td class="r">90</td></tr><tr><td>Şişli</td><td><i class="sw" style="background:#f28c28"></i><b>Kulüpler Vadisi</b></td><td class="r">180&nbsp;YL</td>
+  <td class="r">14</td><td class="r">28</td>
+  <td class="r">70</td><td class="r">200</td><td class="r">550</td><td class="r">750</td><td class="r">950</td>
+  <td class="r">100</td><td class="r">90</td></tr><tr><td>Mecidiyeköy</td><td><i class="sw" style="background:#f28c28"></i><b>Festival Alanı</b></td><td class="r">200&nbsp;YL</td>
+  <td class="r">16</td><td class="r">32</td>
+  <td class="r">80</td><td class="r">220</td><td class="r">600</td><td class="r">800</td><td class="r">1.000</td>
+  <td class="r">100</td><td class="r">100</td></tr><tr><td>Bostancı</td><td><i class="sw" style="background:#d7263d"></i><b>Merkez Kütüphane</b></td><td class="r">220&nbsp;YL</td>
+  <td class="r">18</td><td class="r">36</td>
+  <td class="r">90</td><td class="r">250</td><td class="r">700</td><td class="r">875</td><td class="r">1.050</td>
+  <td class="r">150</td><td class="r">110</td></tr><tr><td>Erenköy</td><td><i class="sw" style="background:#d7263d"></i><b>Tarihi Hamam</b></td><td class="r">220&nbsp;YL</td>
+  <td class="r">18</td><td class="r">36</td>
+  <td class="r">90</td><td class="r">250</td><td class="r">700</td><td class="r">875</td><td class="r">1.050</td>
+  <td class="r">150</td><td class="r">110</td></tr><tr><td>Caddebostan</td><td><i class="sw" style="background:#d7263d"></i><b>Kongre Merkezi</b></td><td class="r">240&nbsp;YL</td>
+  <td class="r">20</td><td class="r">40</td>
+  <td class="r">100</td><td class="r">300</td><td class="r">750</td><td class="r">925</td><td class="r">1.100</td>
+  <td class="r">150</td><td class="r">120</td></tr><tr><td>Nişantaşı</td><td><i class="sw" style="background:#e8b31a"></i><b>Elektrik-Elektronik Fakültesi</b></td><td class="r">260&nbsp;YL</td>
+  <td class="r">22</td><td class="r">44</td>
+  <td class="r">110</td><td class="r">330</td><td class="r">800</td><td class="r">975</td><td class="r">1.150</td>
+  <td class="r">150</td><td class="r">130</td></tr><tr><td>Teşvikiye</td><td><i class="sw" style="background:#e8b31a"></i><b>Makine Fakültesi</b></td><td class="r">260&nbsp;YL</td>
+  <td class="r">22</td><td class="r">44</td>
+  <td class="r">110</td><td class="r">330</td><td class="r">800</td><td class="r">975</td><td class="r">1.150</td>
+  <td class="r">150</td><td class="r">130</td></tr><tr><td>Maçka</td><td><i class="sw" style="background:#e8b31a"></i><b>İnşaat Fakültesi</b></td><td class="r">280&nbsp;YL</td>
+  <td class="r">24</td><td class="r">48</td>
+  <td class="r">120</td><td class="r">360</td><td class="r">850</td><td class="r">1.025</td><td class="r">1.200</td>
+  <td class="r">150</td><td class="r">140</td></tr><tr><td>Levent</td><td><i class="sw" style="background:#2e9e5b"></i><b>Kimya-Metalurji Fakültesi</b></td><td class="r">300&nbsp;YL</td>
+  <td class="r">26</td><td class="r">52</td>
+  <td class="r">130</td><td class="r">390</td><td class="r">900</td><td class="r">1.100</td><td class="r">1.275</td>
+  <td class="r">200</td><td class="r">150</td></tr><tr><td>Etiler</td><td><i class="sw" style="background:#2e9e5b"></i><b>Gemi İnşaatı ve Denizcilik Fakültesi</b></td><td class="r">300&nbsp;YL</td>
+  <td class="r">26</td><td class="r">52</td>
+  <td class="r">130</td><td class="r">390</td><td class="r">900</td><td class="r">1.100</td><td class="r">1.275</td>
+  <td class="r">200</td><td class="r">150</td></tr><tr><td>Bebek</td><td><i class="sw" style="background:#2e9e5b"></i><b>Bilgisayar ve Bilişim Bilimleri Fakültesi</b></td><td class="r">320&nbsp;YL</td>
+  <td class="r">28</td><td class="r">56</td>
+  <td class="r">150</td><td class="r">450</td><td class="r">1.000</td><td class="r">1.200</td><td class="r">1.400</td>
+  <td class="r">200</td><td class="r">160</td></tr><tr><td>Tarabya</td><td><i class="sw" style="background:#1d3a8a"></i><b>Yıldız Teknopark</b></td><td class="r">350&nbsp;YL</td>
+  <td class="r">35</td><td class="r">70</td>
+  <td class="r">175</td><td class="r">500</td><td class="r">1.100</td><td class="r">1.300</td><td class="r">1.500</td>
+  <td class="r">200</td><td class="r">175</td></tr><tr><td>Yeniköy</td><td><i class="sw" style="background:#1d3a8a"></i><b>Çukursaray</b></td><td class="r">400&nbsp;YL</td>
+  <td class="r">50</td><td class="r">100</td>
+  <td class="r">200</td><td class="r">600</td><td class="r">1.400</td><td class="r">1.700</td><td class="r">2.000</td>
+  <td class="r">200</td><td class="r">200</td></tr></tbody></table>
+
+<div class="two">
+<div><h3>Hatlar <span class="sub">her biri 200&nbsp;YL, ipotek 100&nbsp;YL</span></h3>
+<table><thead><tr><th>İstanbul</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody>
+<tr><td class="left">Haydarpaşa Garı</td><td class="arrow">→</td><td><i class="sw" style="background:#d8232a"></i><b>M1A Metro Hattı</b></td></tr><tr><td class="left">Kadıköy Vapur İskelesi</td><td class="arrow">→</td><td><i class="sw" style="background:#1b3a8c"></i><b>Kampüs İçi Ring</b></td></tr><tr><td class="left">Kabataş Vapur İskelesi</td><td class="arrow">→</td><td><i class="sw" style="background:#d8232a"></i><b>M1B Metro Hattı</b></td></tr><tr><td class="left">Sirkeci Garı</td><td class="arrow">→</td><td><i class="sw" style="background:#0a7f5a"></i><b>41AT Otobüs Hattı</b></td></tr>
+</tbody></table>
+<table><tbody><tr><td>1 hattın varsa</td><td class="r">25&nbsp;YL</td></tr><tr><td>2 hattın varsa</td><td class="r">50&nbsp;YL</td></tr><tr><td>3 hattın varsa</td><td class="r">100&nbsp;YL</td></tr><tr><td>4 hattın varsa</td><td class="r">200&nbsp;YL</td></tr></tbody></table></div>
+<div><h3>Hizmetler <span class="sub">her biri 150&nbsp;YL, ipotek 75&nbsp;YL</span></h3>
+<table><thead><tr><th>İstanbul</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody>
+<tr><td class="left">Elektrik İdaresi</td><td class="arrow">→</td><td><b>Kampüs Wi-Fi</b></td></tr><tr><td class="left">Sular İdaresi</td><td class="arrow">→</td><td><b>Kampüs Enerji</b></td></tr>
+</tbody></table>
+<table><tbody><tr><td>Tek hizmetin varsa</td><td class="r">zar toplamı × 4</td></tr><tr><td>İkisi de sendeyse</td><td class="r">zar toplamı × 10</td></tr></tbody></table></div>
+</div>
+
+<h2 class="page-break">Kartlar</h2>
+<p class="note">Klasik oyundaki Şans ve Kamu Fonu kartlarının metinleri burada kullanılmıyor; iki deste baştan yazıldı. Kartlar karıştırılır, bitince deste yeniden karılır.</p>
+
+  <h3>Rektörlük Duyurusu <span class="sub">klasik oyundaki karşılığı: Şans · 15 kart</span></h3>
+  <table class="cards tight"><thead><tr><th class="n">#</th><th>Kartta yazan</th><th>Oyunda ne olur</th></tr></thead><tbody>
+  <tr><td class="n">1</td><td>USİS çöktü. 2 tur bekle. (Sisteme girene kadar mezun olursun.)</td><td>Sıran 2 kez atlanır</td></tr><tr><td class="n">2</td><td>Ring gelmedi. Yokuşu yürüdün. 1 tur atla ve &quot;bir daha asla&quot; de.</td><td>Sıran bir kez atlanır</td></tr><tr><td class="n">3</td><td>Yemekhane'de sadece 2 turnike açık. Sıra sende bitti, 150 YL öde.</td><td>Bankaya 150&nbsp;YL ödersin</td></tr><tr><td class="n">4</td><td>Kütüphanede yer bulamadın, merdivenlerde çalıştın. 100 YL ceza + bel ağrısı.</td><td>Bankaya 100&nbsp;YL ödersin</td></tr><tr><td class="n">5</td><td>Kendi fakültene girdin, herkes seni tanıdı. 150 YL al (aidiyet parası).</td><td>150&nbsp;YL alırsın</td></tr><tr><td class="n">6</td><td>Büyük Ev'de otururken hesap &quot;kişi başı&quot; geldi. 120 YL öde.</td><td>Bankaya 120&nbsp;YL ödersin</td></tr><tr><td class="n">7</td><td>Kampüs köpekleri seni takip etti. 3 kare geri git.</td><td>3 kare geri gidersin</td></tr><tr><td class="n">8</td><td>Kaloriferler çalışmıyor. Mont + bere + eldivenle derse girdin. 1 tur atla.</td><td>Sıran bir kez atlanır</td></tr><tr><td class="n">9</td><td>Fotokopici &quot;bugün makine bozuk&quot; dedi. 80 YL ceza.</td><td>Bankaya 80&nbsp;YL ödersin</td></tr><tr><td class="n">10</td><td>Orta Bahçe'de yer buldun, güneş açtı. 100 YL al.</td><td>100&nbsp;YL alırsın</td></tr><tr><td class="n">11</td><td>Teknopark'ta &quot;stajyer arıyoruz&quot; yazısını gördün. 200 YL al.</td><td>200&nbsp;YL alırsın</td></tr><tr><td class="n">12</td><td>Yemekhane menüsü &quot;tavuk&quot; çıktı. Herkes senin kadar şanslı değil, 50 YL al.</td><td>50&nbsp;YL alırsın</td></tr><tr><td class="n">13</td><td>41AT dolu geçti. 1 tur bekle ve içinden küfret.</td><td>Sıran bir kez atlanır</td></tr><tr><td class="n">14</td><td>Wi-Fi çekmiyor, ödevi son dakikada gönderemedin. 120 YL ceza.</td><td>Bankaya 120&nbsp;YL ödersin</td></tr><tr><td class="n">15</td><td>Fakülte binanda asansör bozuk. 2 kare geri git (merdiven hakkın).</td><td>2 kare geri gidersin</td></tr>
+  </tbody></table>
+
+  <h3>Kampüs Dedikodusu <span class="sub">klasik oyundaki karşılığı: Kamu Fonu · 15 kart</span></h3>
+  <table class="cards tight"><thead><tr><th class="n">#</th><th>Kartta yazan</th><th>Oyunda ne olur</th></tr></thead><tbody>
+  <tr><td class="n">1</td><td>Disiplin soruşturması açıldı. Doğrudan Disiplin Kurulu'na git. (Nedenini sen de bilmiyorsun.)</td><td>Doğrudan Disiplin Kurulu’na gidersin, burs alamazsın</td></tr><tr><td class="n">2</td><td>Yemekhane zammı geldi. Her oyuncuya 50 YL öde (dayanışma).</td><td>Her oyuncuya 50&nbsp;YL ödersin</td></tr><tr><td class="n">3</td><td>Bahar Şenliği yine ertelendi. 150 YL öde ve hayal kırıklığını yaşa.</td><td>Bankaya 150&nbsp;YL ödersin</td></tr><tr><td class="n">4</td><td>Erasmus kazandın! 300 YL al ve 2 kare ilerle. (Sonra vize reddedilir belki.)</td><td>300&nbsp;YL alırsın, sonra 2 kare ilerlersin</td></tr><tr><td class="n">5</td><td>Öğrenci işleri &quot;sistemde gözükmüyor&quot; dedi. 1 tur bekle.</td><td>Sıran bir kez atlanır</td></tr><tr><td class="n">6</td><td>Rektörlük &quot;öngörülemeyen teknik sorun&quot; açıkladı. Herkes 40 YL ödesin.</td><td>Sen dahil herkes bankaya 40&nbsp;YL öder</td></tr><tr><td class="n">7</td><td>Kendi fakülten tadilatta. En yakın rakip fakülteye git ve üzül.</td><td>Sana ait olmayan en yakın fakülteye gidersin; sahibi varsa kira ödersin, yoksa satın alabilirsin</td></tr><tr><td class="n">8</td><td>Kulüp kapatıldı. Disiplin Kurulu'na git (ifade özgürlüğü cezan).</td><td>Doğrudan Disiplin Kurulu’na gidersin, burs alamazsın</td></tr><tr><td class="n">9</td><td>Otoparka girdin, HGS kesti. 250 YL öde.</td><td>Bankaya 250&nbsp;YL ödersin</td></tr><tr><td class="n">10</td><td>Orta Bahçe'de stant açtın, 3 kişi geldi. 50 YL al (en azından denedin).</td><td>50&nbsp;YL alırsın</td></tr><tr><td class="n">11</td><td>Yemekhanede pilavdan saç çıktı. 100 YL tazminat al.</td><td>100&nbsp;YL alırsın</td></tr><tr><td class="n">12</td><td>Fakülte aidiyetin zirve yaptı. Sahip olduğun her fakülte için 60 YL al.</td><td>Sahip olduğun her fakülte için 60&nbsp;YL alırsın</td></tr><tr><td class="n">13</td><td>Sınavda &quot;bu konuyu işlemedik&quot; dedin. Hoca gülümsedi. 1 tur atla.</td><td>Sıran bir kez atlanır</td></tr><tr><td class="n">14</td><td>Kampüste yağmur yağdı, şemsiyen yok. 80 YL ceza (ıslandın).</td><td>Bankaya 80&nbsp;YL ödersin</td></tr><tr><td class="n">15</td><td>Büyük Ev'de &quot;öğrenci menüsü&quot; diye pahalı şey yedin. 130 YL öde.</td><td>Bankaya 130&nbsp;YL ödersin</td></tr>
+  </tbody></table>
+
+<h2 class="page-break">Nasıl oynanır</h2>
+<ol class="rules">
+  <li><b>Kuruluş.</b> 2–6 oyuncu. Herkes 1.500&nbsp;YL ile ve BAŞLA karesinde başlar. Sırayı oyunu kuran başlatır.</li>
+  <li><b>Tur.</b> İki zar atılır, piyon toplam kadar ilerler. Çift atan bir daha atar. Aynı turda üst üste üç çift atan doğrudan Disiplin Kurulu’na gider.</li>
+  <li><b>BAŞLA.</b> BAŞLA’dan her geçişte 200&nbsp;YL burs alınır. Piyonlar A Kapısı tarafından çıkar, turu B Kapısı tarafından tamamlar.</li>
+  <li><b>Sahipsiz bir yere gelmek.</b> Fiyatını ödeyip tapusunu alabilirsin. Almazsan yer sahipsiz kalır; klasik oyundaki açık artırma yoktur.</li>
+  <li><b>Başkasının yerine gelmek.</b> Tapudaki kirayı sahibine ödersin. Mülklerde set tamamsa arsa kirası iki katıdır; hatlarda kira sahibin kaç hattı olduğuna, hizmetlerde attığın zara göre değişir.</li>
+  <li><b>Ev ve otel.</b> Bir grubun bütün yerleri sendeyse ve hiçbiri ipotekli değilse bina kurabilirsin. Evler set içinde eşit dağıtılır: bir yere ikinci evi koymadan önce diğerlerinde birer ev olmalı. Dört evden sonra otel gelir. Binayı yarı fiyatına bankaya satabilirsin.</li>
+  <li><b>İpotek.</b> Setinde bina olmayan bir yeri ipotek edersen fiyatının yarısını alırsın. İpoteği kaldırmak fiyatın %55’i kadardır. İpotekli yerden kira alınmaz.</li>
+  <li><b>Disiplin Kurulu.</b> Ceza köşesine düşmek yalnızca ziyarettir. Kopya Çekerken Yakalandın! karesine gelen ya da kartla gönderilen oyuncu cezalı olur, BAŞLA’dan geçmez. Çıkmak için: sırasında 50&nbsp;YL öder, af kartı kullanır ya da çift atar. Üç denemede çift atamazsa 50&nbsp;YL öder ve çıkar.</li>
+  <li><b>Ödemeler.</b> Harç Ödemesi karesinde 200&nbsp;YL, Bütünleme Ücreti karesinde 100&nbsp;YL bankaya ödenir. Orta Bahçe’de hiçbir şey olmaz.</li>
+  <li><b>Kartlar.</b> Rektörlük Duyurusu ve Kampüs Dedikodusu karelerinde ilgili desteden kart çekilir ve hemen uygulanır. “Tur bekle” kartı çeken oyuncunun sırası o kadar kez atlanır; o tur çift atmış olsa bile tekrar atamaz.</li>
+  <li><b>Takas.</b> Sırası gelmese de her oyuncu bir başkasına tapu ve para karışık takas teklifi yapabilir. Setinde bina bulunan yerler, binalar satılmadan takas edilemez.</li>
+  <li><b>Borç ve iflas.</b> Ödeyemediğin borç bakiyeni eksiye düşürür. Bina satarak ya da ipotek ederek borcu kapatmazsan sıranı bitiremezsin. Kapatamazsan iflas edersin: borçluysan mülklerin alacaklına, bankaya borçluysan bankaya geçer.</li>
+  <li><b>Kazanan.</b> Diğer herkes iflas edince ayakta kalan son oyuncu Kampüs Baronu olur.</li>
+</ol>
+
+<div class="box"><b>Klasik oyundan farkları:</b> açık artırma yok; Ücretsiz Otopark’ta (Orta Bahçe) para toplanmaz; “tur bekle”, “herkes bankaya öder”, “fakülte başına para” ve “en yakın rakip fakülte” kartları bu oyuna özgüdür; para birimi YL.</div>
+
+<footer>İstanbul Monopoly kare adları için kaynak: github.com/mubatu/monopoly (data/board.istanbul.json). Monopoly, Hasbro’nun tescilli markasıdır; Kampüs Baronu onunla bağlantısı olmayan bağımsız bir öğrenci projesidir. Bu rehber oyunun kendi verisinden otomatik üretildi (tools/rehber.js).</footer>
+</main></body></html>
