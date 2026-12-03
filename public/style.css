@@ -523,3 +523,29 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 .line-badge.metro { border-radius: calc(var(--u) * .35); }
 .line-badge.bus { border-radius: 999px; }
 .deed-head .line-badge { --u: 7px; margin-top: 10px; }
+
+/* Başla köşesi: köşegenle ikiye bölünmüş iki kapı */
+.cell[data-i="0"] {
+  padding: 0; overflow: hidden;
+  background: linear-gradient(45deg,
+    #f3dccb 0 calc(50% - 1px), var(--ink) calc(50% - 1px) calc(50% + 1px), #d5e3ee calc(50% + 1px));
+}
+.cell[data-i="0"]:hover { background: linear-gradient(45deg,
+    #f8e6d8 0 calc(50% - 1px), var(--ink) calc(50% - 1px) calc(50% + 1px), #e1ecf4 calc(50% + 1px)); }
+.gate {
+  position: absolute; font-family: var(--display); font-weight: 800; text-transform: uppercase;
+  font-size: .7em; line-height: 1; color: var(--ink); white-space: nowrap;
+  display: flex; align-items: baseline; gap: .25em;
+}
+/* A: alt kenar boyunca (FSM Yurdu tarafı), B: sağ kenar boyunca (Çukursaray tarafı) */
+.gate.a { left: 5%; bottom: 5%; }
+.gate.b { right: 5%; top: 5%; writing-mode: vertical-rl; }
+.gate::before { font-size: 2.3em; line-height: .8; }
+.gate.a::before { content: "A"; color: #c8342b; }
+.gate.b::before { content: "B"; color: #2366a8; writing-mode: horizontal-tb; }
+.go-mark {
+  position: absolute; left: 30%; top: 30%; transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--paper); border: 1px solid var(--ink); padding: .15em .7em;
+  font-family: var(--display); font-weight: 800; font-size: .78em; letter-spacing: .06em; color: #c8342b;
+  white-space: nowrap;
+}

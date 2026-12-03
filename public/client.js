@@ -175,6 +175,9 @@
     const cells = S.board.map((sq) => {
       const [r, c] = cellPos(sq.i), side = cellSide(sq.i), kids = [];
       if (sq.type === 'property') kids.push(h('div', { class: 'bar' }), h('div', { class: 'nm' }, sq.short), h('div', { class: 'pr' }, fmt(sq.price)));
+      // Başla köşesi: FSM Yurdu tarafı A Kapısı, Çukursaray tarafı B Kapısı, köşegende BAŞLA
+      else if (sq.type === 'go') kids.push(h('div', { class: 'gate a' }, 'Kapısı'), h('div', { class: 'gate b' }, 'Kapısı'),
+        h('div', { class: 'go-mark' }, sq.short));
       else if (side === 'corner') kids.push(h('div', { class: 'ic' }, icon(CELL_ICON[sq.i])), h('div', { class: 'nm' }, sq.short));
       else if (sq.line) kids.push(h('div', { class: 'nm' }, sq.short), lineBadge(sq), h('div', { class: 'pr' }, fmt(sq.price)));
       else kids.push(h('div', { class: 'nm' }, sq.short), h('div', { class: 'ic' }, icon(CELL_ICON[sq.i] || TYPE_ICON[sq.type])),
