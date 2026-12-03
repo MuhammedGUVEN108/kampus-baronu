@@ -394,3 +394,26 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 .no-anim { animation: none !important; }
 .dock.busy .btn { pointer-events: none; opacity: .55; }
 .flip .front { border-top: 12px solid var(--k); }
+
+/* ---------- test modu ---------- */
+.test-card { margin-top: 18px; border-color: rgba(62,230,255,.35); }
+.test-card h2 { margin: 0 0 4px; font-size: 1rem; color: var(--cyan); }
+.test-card p { margin: 0 0 12px; font-size: .9rem; line-height: 1.45; }
+.test-card select { flex: 1; }
+.test-panel {
+  position: fixed; left: 12px; top: 64px; bottom: 12px; width: 350px; z-index: 30; overflow-y: auto;
+  padding: 14px; display: grid; gap: 14px; align-content: start; border-color: rgba(62,230,255,.35);
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.tp-head { display: flex; align-items: center; justify-content: space-between; }
+.tp-head h2 { margin: 0; font-family: var(--display); font-size: 1.2rem; color: var(--cyan); }
+.tp-who { margin: 0; font-size: .85rem; line-height: 1.4; }
+.tp-sec { display: grid; gap: 6px; }
+.tp-sec h3 { margin: 0; font-size: .82rem; color: #cdd5ff; font-weight: 700; }
+.tp-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.tp-row > * { flex: 1 1 auto; }
+.test-panel select, .test-panel input { padding: .45em .6em; font-size: .85rem; border-radius: 10px; }
+.tp-radio { display: flex; gap: 8px; align-items: center; font-size: .88rem; cursor: pointer; }
+.tp-radio input { width: auto; accent-color: var(--cyan); }
+.plate { cursor: default; }
+@media (max-width: 980px) { .test-panel { left: 8px; right: 8px; width: auto; top: 8px; bottom: 90px; } }

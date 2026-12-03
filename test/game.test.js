@@ -122,3 +122,32 @@ test('simülasyon: 300 rastgele bot oyunu hatasız işler', () => {
   }
   assert.ok(ended > 100, `en az 100 oyun bitmeli (biten: ${ended})`);
 });
+
+test('test modu: komutlar sadece test masasında çalışır ve doğru etki eder', () => {
+  const normal = setup(2);
+  assert.throws(() => normal.debug('setMoney', { pid: 'p0', money: 9999 }), /test masası değil/);
+
+  const g = setup(3);
+  g.test = true;
+  const p = g.cur();
+  g.debug('setDice', { d1: 2, d2: 3 });
+  g.act(p.id, 'roll');
+  assert.deepStrictEqual(g.turn.dice, [2, 3]);
+  assert.strictEqual(p.pos, 5);
+
+  g.debug('giveGroup', { pid: p.id, group: 'lacivert' });
+  g.debug('setHouses', { i: 39, n: 5 });
+  assert.strictEqual(g.props[39].houses, 5);
+  assert.strictEqual(g.rentFor(39), 2000);
+
+  g.debug('setMoney', { pid: p.id, money: -300 });
+  assert.strictEqual(p.money, -300);
+  g.debug('jailCard', { pid: p.id });
+  assert.strictEqual(p.jailCards, 1);
+
+  g.debug('resetTurn');
+  g.debug('card', { pid: p.id, deck: 'chance', k: 0 }); // başlangıca ilerle
+  assert.strictEqual(p.pos, 0);
+  assert.throws(() => g.debug('setDice', { d1: 7, d2: 1 }), /1 ile 6/);
+  assert.throws(() => g.debug('nope'), /Bilinmeyen/);
+});

@@ -77,16 +77,17 @@
   const S = {
     board: null, groups: null, state: null, me: null, code: localStorage.getItem('kb_room'), view: null,
     modal: null, rollKey: null, cardKey: null, shown: {}, money: {}, tab: 'log', chatSeen: 0, flat: localStorage.getItem('kb_flat') === '1',
+    testMode: false, cards: null, self: null, ctrl: 'follow', manual: null, botTimer: null,
   };
   const els = { pawns: {}, plates: {} };
 
   const socket = io();
   let queue = Promise.resolve();
-  socket.on('board', (d) => { S.board = d.board; S.groups = d.groups; render(); });
+  socket.on('board', (d) => { S.board = d.board; S.groups = d.groups; S.testMode = !!d.testMode; S.cards = d.cards; if (S.view === 'home') S.view = null; render(); });
   socket.on('connect', () => {
     if (!S.code) return render();
     socket.emit('join', { code: S.code, token }, (res) => {
-      if (res && res.ok) { S.me = res.playerId; render(); } else { forgetRoom(); render(); }
+      if (res && res.ok) { S.me = S.self = res.playerId; render(); } else { forgetRoom(); render(); }
     });
   });
   socket.on('disconnect', () => toast('Bağlantı koptu. Yeniden bağlanılıyor…', true));
@@ -98,7 +99,7 @@
     history.replaceState({}, '', '/');
   }
   function enterRoom(res) {
-    S.me = res.playerId; S.code = res.code;
+    S.me = S.self = res.playerId; S.code = res.code;
     localStorage.setItem('kb_room', res.code);
     history.replaceState({}, '', `/?oda=${res.code}`);
     render();
@@ -106,7 +107,7 @@
   function act(type, data) {
     const dock = $('#dock');
     if (dock) dock.classList.add('busy'); // yeni durum gelene kadar çift tıklamayı engelle
-    socket.emit('action', { type, data }, (res) => {
+    socket.emit('action', { type, data, as: asField() }, (res) => {
       if (!res || !res.ok) { if (dock) dock.classList.remove('busy'); toast((res && res.error) || 'İşlem yapılamadı', true); }
     });
   }
@@ -310,6 +311,7 @@
         h('div', { class: 'or' }, urlCode ? 'Oda kodu' : 'Arkadaşının masasına otur'),
         h('div', { class: 'row' }, code, h('button', { class: urlCode ? 'btn primary' : 'btn cyan', onclick: join }, 'Katıl'))),
       h('p', { class: 'fine' }, '2–6 oyuncu. Kayıt yok, telefonda da oynanır.'),
+      S.testMode && !urlCode ? testCard(getName) : null,
     ]));
     (urlCode ? name : name).focus();
   }
@@ -371,6 +373,7 @@
           h('div', { class: 'room' }, 'Masa ', h('b', null, st().code)),
           h('div', { class: 'sp' }),
           viewBtn,
+          st().test ? h('button', { class: 'btn cyan sm', onclick: toggleTestPanel }, 'Test paneli') : null,
           h('button', { class: 'btn quiet sm', onclick: share, title: 'Davet linkini kopyala' }, icon('link')),
           h('button', { class: 'btn quiet sm', title: 'Masadan kalk', onclick: () => {
             if (st().phase !== 'playing' || confirm('Masadan kalkarsan koltuğun boş bekler. Aynı tarayıcıdan linke girerek geri dönebilirsin.')) { forgetRoom(); render(); }
@@ -386,12 +389,14 @@
             h('button', { id: 'tabLog', onclick: () => { S.tab = 'log'; renderFeed(); } }, 'Olaylar'),
             h('button', { id: 'tabChat', onclick: () => { S.tab = 'chat'; renderFeed(); } }, 'Sohbet')),
           h('div', { class: 'feed', id: 'feed' }), h('div', { id: 'chatWrap' }, chatForm))),
-      h('div', { id: 'win' })));
+      h('div', { id: 'win' }), st().test ? buildTestPanel() : null));
   }
 
   function updateGame() {
+    syncControl();
     const s = st(), m = me();
     if (!m || !$('#board')) return;
+    scheduleBot();
     // mülkler ve binalar
     for (const sq of S.board) {
       if (!ownable(sq)) continue;
@@ -426,7 +431,7 @@
     for (const p of s.players) {
       let el = els.plates[p.id];
       if (!el) {
-        el = h('div', { class: 'plate', style: { '--pc': p.color } },
+        el = h('div', { class: 'plate', style: { '--pc': p.color }, onclick: () => takeSeat(p.id) },
           h('div', { class: 'coin' }, p.name[0].toLocaleUpperCase('tr')),
           h('div', { class: 'who' }, h('b'), h('small')),
           h('div', { class: 'money' }), h('div', { class: 'kick' }));
@@ -654,7 +659,7 @@
         give: { money: Math.max(0, Math.floor(Number(giveMoney.value) || 0)), props: picked(giveList) },
         get: { money: Math.max(0, Math.floor(Number(getMoney.value) || 0)), props: picked(getList) },
       };
-      socket.emit('action', { type: 'tradePropose', data }, (r) => {
+      socket.emit('action', { type: 'tradePropose', data, as: asField() }, (r) => {
         if (!r.ok) return toast(r.error, true);
         toast('Teklif gönderildi'); closeLayer();
       });
@@ -667,6 +672,133 @@
         h('div', null, h('h3', null, 'Senin verdiklerin'), giveList, h('label', { class: 'lbl' }, 'Para'), giveMoney),
         h('div', null, h('h3', null, 'Karşılığında istediklerin'), getList, h('label', { class: 'lbl' }, 'Para'), getMoney)),
       h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: send }, 'Teklifi gönder'), h('button', { class: 'btn', onclick: closeLayer }, 'Vazgeç'))));
+  }
+
+  // ================= test modu =================
+  const isTest = () => !!(st() && st().test);
+  function asField() { return isTest() ? S.me : undefined; }
+
+  function testCard(getName) {
+    const bots = h('select', { 'aria-label': 'Hayali oyuncu sayısı' },
+      [1, 2, 3, 4, 5].map((n) => h('option', { value: n, selected: n === 3 }, `${n} hayali oyuncu`)));
+    const create = () => {
+      const n = getName(); if (!n) return;
+      socket.emit('createTest', { name: n, token, bots: Number(bots.value) }, (r) => (r.ok ? enterRoom(r) : toast(r.error, true)));
+    };
+    return h('div', { class: 'join-card glass test-card' },
+      h('h2', null, 'Test modu açık'),
+      h('p', { class: 'dim' }, 'Tek başına her özelliği dene: hayali oyuncular, istediğin zar, ışınlanma, para ve tapu ayarı.'),
+      h('div', { class: 'row' }, bots, h('button', { class: 'btn cyan', onclick: create }, 'Test masası kur')));
+  }
+
+  // Hangi koltuğu oynattığımızı belirle
+  function syncControl() {
+    if (!isTest()) { S.me = S.self; return; }
+    const s = st(), alive = (id) => { const p = player(id); return p && !p.bankrupt; };
+    if (S.ctrl === 'follow' && s.current) S.me = s.current;
+    else if (S.ctrl === 'manual' && S.manual && alive(S.manual)) S.me = S.manual;
+    else S.me = S.self;
+    const lbl = $('#tpWho');
+    if (lbl) { const p = player(S.me); lbl.textContent = p ? p.name : '—'; lbl.style.color = p ? p.color : ''; }
+  }
+  function takeSeat(pid) {
+    if (!isTest()) return;
+    S.ctrl = 'manual'; S.manual = pid;
+    const r = $(`#tp input[value="manual"]`); if (r) r.checked = true;
+    updateGame();
+    toast(`Artık ${player(pid).name} koltuğundasın`);
+  }
+
+  // "Diğerleri bot" modunda sıra hayali oyuncudayken kendi kendine oynar
+  function scheduleBot() {
+    clearTimeout(S.botTimer);
+    if (!isTest() || S.ctrl !== 'bots' || st().phase !== 'playing') return;
+    S.botTimer = setTimeout(botStep, 700);
+  }
+  function botStep() {
+    const s = st(); if (!isTest() || S.ctrl !== 'bots' || s.phase !== 'playing') return;
+    const send = (type, data, as) => socket.emit('action', { type, data, as }, () => {});
+    const value = (o) => o.money + o.props.reduce((a, i) => a + S.board[i].price, 0);
+    for (const tr of s.trades) {
+      if (tr.to === S.self || tr.from !== S.self) continue;
+      return send(value(tr.give) >= value(tr.get) ? 'tradeAccept' : 'tradeReject', { id: tr.id }, tr.to);
+    }
+    const p = player(s.current), t = s.turn;
+    if (!p || p.id === S.self) return;
+    if (p.money < 0) {
+      const mine = S.board.filter((sq) => ownable(sq) && s.props[sq.i].owner === p.id);
+      const built = mine.find((sq) => s.props[sq.i].houses > 0);
+      if (built) return send('sellHouse', { i: built.i }, p.id);
+      const free = mine.find((sq) => !s.props[sq.i].mortgaged && !groupHasHouses(sq.i));
+      return free ? send('mortgage', { i: free.i }, p.id) : send('bankrupt', {}, p.id);
+    }
+    if (t.pendingBuy != null) return send(p.money >= S.board[t.pendingBuy].price + 100 ? 'buy' : 'decline', {}, p.id);
+    if (!t.hasRolled) return send(p.inJail && p.money >= 300 ? 'payJail' : 'roll', {}, p.id);
+    send('endTurn', {}, p.id);
+  }
+
+  function debug(type, data) {
+    socket.emit('debug', { type, data }, (r) => { if (!r.ok) toast(r.error, true); });
+  }
+  function toggleTestPanel() { $('#tp').classList.toggle('hidden'); }
+
+  function buildTestPanel() {
+    const s = st();
+    const opt = (v, t, sel) => h('option', { value: v, selected: !!sel }, t);
+    const players = () => s.players.map((p) => opt(p.id, p.name));
+    const target = h('select', { 'aria-label': 'Hedef oyuncu' }, opt('', 'Oynattığım oyuncu', true), players());
+    const pid = () => target.value || S.me;
+    const squares = (filter) => S.board.filter(filter).map((sq) => opt(sq.i, `${sq.i} · ${sq.name}`));
+    const dieSel = (v) => h('select', { 'aria-label': 'Zar' }, [1, 2, 3, 4, 5, 6].map((n) => opt(n, String(n), n === v)));
+    const sec = (title, ...kids) => h('section', { class: 'tp-sec' }, h('h3', null, title), kids);
+    const row = (...kids) => h('div', { class: 'tp-row' }, kids);
+    const b = (label, fn, cls) => h('button', { class: 'btn sm ' + (cls || ''), onclick: fn }, label);
+
+    const mode = (v, label) => h('label', { class: 'tp-radio' },
+      h('input', { type: 'radio', name: 'ctrl', value: v, checked: S.ctrl === v, onchange: () => { S.ctrl = v; if (v === 'manual' && !S.manual) S.manual = S.me; updateGame(); } }), label);
+
+    const d1 = dieSel(3), d2 = dieSel(4);
+    const tpSq = h('select', { 'aria-label': 'Kare' }, squares(() => true));
+    const money = h('input', { type: 'number', value: 1500, step: 50, 'aria-label': 'Bakiye' });
+    const ownSq = h('select', { 'aria-label': 'Tapu' }, squares(ownable));
+    const houses = h('select', { 'aria-label': 'Bina' }, [0, 1, 2, 3, 4, 5].map((n) => opt(n, n === 5 ? 'Otel' : `${n} ev`)));
+    const groupSel = h('select', { 'aria-label': 'Set' },
+      Object.entries(S.groups).map(([k, g]) => opt(k, g.name)), opt('transit', 'Ulaşım (4)'), opt('utility', 'Hizmetler (2)'));
+    const deck = h('select', { 'aria-label': 'Deste' }, opt('chance', 'Rektörlük Duyurusu'), opt('chest', 'Kampüs Dedikodusu'));
+    const card = h('select', { 'aria-label': 'Kart' });
+    const fillCards = () => card.replaceChildren(...S.cards[deck.value].map((t, k) => opt(k, t)));
+    deck.addEventListener('change', fillCards); fillCards();
+
+    return h('aside', { class: 'test-panel glass hidden', id: 'tp' },
+      h('div', { class: 'tp-head' }, h('h2', null, 'Test paneli'), b('Kapat', toggleTestPanel, 'quiet')),
+      h('p', { class: 'dim tp-who' }, 'Oynattığın koltuk: ', h('b', { id: 'tpWho' }, '—'), '. Bir oyuncunun kartına tıklayarak koltuğunu alabilirsin.'),
+      sec('Kontrol', mode('follow', 'Sıra kimdeyse onu ben oynatırım'), mode('bots', 'Ben tek oyuncuyum, diğerleri bot'), mode('manual', 'Koltuğu elle seçerim')),
+      sec('Hedef oyuncu', target),
+      sec('Zar', row(d1, d2, b('Sonraki zarı ayarla', () => debug('setDice', { d1: +d1.value, d2: +d2.value }), 'cyan')),
+        row(b('Çift ayarla (6+6)', () => debug('setDice', { d1: 6, d2: 6 })), b('Zar at', () => act('roll'), 'primary'))),
+      sec('Piyon', tpSq, row(
+        b('Işınla, kareyi oynat', () => debug('teleport', { pid: pid(), i: +tpSq.value, land: true }), 'cyan'),
+        b('Sadece taşı', () => debug('teleport', { pid: pid(), i: +tpSq.value, land: false })))),
+      sec('Para', row(money, b('Bakiyeyi ayarla', () => debug('setMoney', { pid: pid(), money: Math.round(+money.value) }), 'cyan')),
+        row(b('+500₺', () => debug('setMoney', { pid: pid(), money: player(pid()).money + 500 })),
+          b('−500₺', () => debug('setMoney', { pid: pid(), money: player(pid()).money - 500 })),
+          b('Borca sok', () => debug('setMoney', { pid: pid(), money: -300 }), 'danger'))),
+      sec('Tapu', ownSq,
+        row(b('Hedefe ver', () => debug('setOwner', { i: +ownSq.value, pid: pid() }), 'cyan'), b('Bankaya geri al', () => debug('setOwner', { i: +ownSq.value, pid: null }))),
+        row(houses, b('Bina sayısını ayarla', () => debug('setHouses', { i: +ownSq.value, n: +houses.value }))),
+        row(b('İpotek aç/kapat', () => debug('toggleMortgage', { i: +ownSq.value })), b('Tapuyu aç', () => openDeed(+ownSq.value), 'quiet')),
+        row(groupSel, b('Seti hedefe ver', () => debug('giveGroup', { pid: pid(), group: groupSel.value }), 'cyan'))),
+      sec('Kart', deck, card, b('Bu kartı sıradaki oyuncuya oynat', () => debug('card', { pid: st().current, deck: deck.value, k: +card.value }), 'cyan')),
+      sec('Disiplin', row(b('Disipline gönder', () => debug('jail', { pid: pid() })), b('Af kartı ver', () => debug('jailCard', { pid: pid() })))),
+      sec('Tur', row(b('Turu sıfırla', () => debug('resetTurn')), b('Sırayı geçir', () => debug('forceNext')))),
+      sec('Hazır senaryolar', row(
+        b('Tapuları rastgele dağıt', () => debug('scatter'), 'cyan'),
+        b('Tahtayı temizle', () => debug('clearBoard'))),
+      row(b('Bana Zirve seti + otel', async () => {
+        debug('giveGroup', { pid: pid(), group: 'lacivert' });
+        await wait(150); debug('setHouses', { i: 37, n: 5 }); await wait(150); debug('setHouses', { i: 39, n: 5 });
+      }), b('Hedefi iflasa sürükle', () => debug('setMoney', { pid: pid(), money: -5000 }), 'danger'))),
+    );
   }
 
   render();

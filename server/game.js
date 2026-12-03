@@ -154,7 +154,8 @@ class Game {
     if (t.hasRolled) fail('Bu tur zar zaten atıldı');
     if (t.pendingBuy != null) fail('Önce satın alma kararını ver');
     if (p.money < 0) fail('Bakiyen eksi: önce borcunu kapat');
-    const d1 = this.die(), d2 = this.die(), dbl = d1 === d2;
+    const forced = this.forcedDice; this.forcedDice = null;
+    const d1 = forced ? forced[0] : this.die(), d2 = forced ? forced[1] : this.die(), dbl = d1 === d2;
     t.dice = [d1, d2];
     this.lastDice = t.dice;
     this.lastCard = null;
@@ -209,7 +210,7 @@ class Game {
     }
     this.turn = newTurn();
     this.turnNo++;
-    this.addLog(`Sıra ${this.cur().name}'de`);
+    this.addLog(`Sıra: ${this.cur().name}`);
   }
 
   // ---------- hareket ----------
@@ -282,7 +283,10 @@ class Game {
   drawCard(p, deck) {
     const list = deck === 'chance' ? B.CHANCE : B.CHEST;
     if (!this.decks[deck].length) this.decks[deck] = this.shuffled(list.length);
-    const c = list[this.decks[deck].shift()];
+    this.applyCard(p, deck, list[this.decks[deck].shift()]);
+  }
+
+  applyCard(p, deck, c) {
     this.lastCard = { deck, title: DECK_NAMES[deck], text: c.text };
     this.addLog(`${p.name} — ${DECK_NAMES[deck]}: ${c.text}`);
     const others = this.alive().filter((o) => o !== p);
@@ -506,6 +510,101 @@ class Game {
     this.addLog(side === 'to' ? `${p.name} takas teklifini reddetti` : `${p.name} takas teklifini geri çekti`);
   }
 
+  // ---------- test modu (sadece test masalarında, sunucu --test ile açıldıysa) ----------
+  debug(type, d = {}) {
+    if (!this.test) fail('Bu masa test masası değil');
+    if (this.phase !== 'playing') fail('Oyun şu an oynanmıyor');
+    d = d && typeof d === 'object' ? d : {};
+    const P = (id) => { const p = this.player(id); if (!p || p.bankrupt) fail('Oyuncu bulunamadı'); return p; };
+    const sqIndex = (i) => { i = Number(i); if (!isInt(i) || i < 0 || i >= 40) fail('Geçersiz kare'); return i; };
+    const resetGroupHouses = (i) => { if (B.BOARD[i].group) for (const j of this.groupOf(i)) this.props[j].houses = 0; };
+    const T = (text) => this.addLog(`🧪 ${text}`);
+    switch (type) {
+      case 'setDice': {
+        const a = Number(d.d1), b = Number(d.d2);
+        if (![a, b].every((v) => isInt(v) && v >= 1 && v <= 6)) fail('Zar 1 ile 6 arasında olmalı');
+        this.forcedDice = [a, b];
+        T(`Sonraki zar ${a} + ${b} olarak ayarlandı`);
+        break;
+      }
+      case 'teleport': {
+        const p = P(d.pid), i = sqIndex(d.i);
+        if (d.land && this.cur() !== p) fail('Kare etkisi sadece sırası gelen oyuncu için uygulanır');
+        this.turn.pendingBuy = d.land ? null : this.turn.pendingBuy;
+        p.pos = i;
+        T(`${p.name} → ${B.BOARD[i].name}${d.land ? ' (kare etkisi uygulandı)' : ''}`);
+        if (d.land) this.land(p);
+        break;
+      }
+      case 'setMoney': {
+        const p = P(d.pid), m = Number(d.money);
+        if (!isInt(m) || m < -100000 || m > 10000000) fail('Geçersiz miktar');
+        p.money = m;
+        if (m < 0) p.creditor = null;
+        T(`${p.name} bakiyesi ${m}₺ yapıldı`);
+        break;
+      }
+      case 'setOwner': {
+        const i = sqIndex(d.i), sq = this.sq(i), pr = this.props[i];
+        const owner = d.pid ? P(d.pid) : null;
+        resetGroupHouses(i);
+        pr.owner = owner ? owner.id : null;
+        if (!owner) pr.mortgaged = false;
+        T(`${sq.name} sahibi: ${owner ? owner.name : 'Banka'}`);
+        break;
+      }
+      case 'setHouses': {
+        const i = sqIndex(d.i), sq = this.sq(i), pr = this.props[i], n = Number(d.n);
+        if (sq.type !== 'property') fail('Buraya bina kurulamaz');
+        if (!pr.owner) fail('Önce bir sahip ata');
+        if (!isInt(n) || n < 0 || n > 5) fail('Bina sayısı 0–5 olmalı');
+        pr.houses = n; pr.mortgaged = false;
+        T(`${sq.name}: ${n === 5 ? 'otel' : n + ' ev'}`);
+        break;
+      }
+      case 'toggleMortgage': {
+        const i = sqIndex(d.i), sq = this.sq(i), pr = this.props[i];
+        if (!pr.owner) fail('Sahipsiz yer ipotek edilemez');
+        resetGroupHouses(i);
+        pr.mortgaged = !pr.mortgaged;
+        T(`${sq.name} ${pr.mortgaged ? 'ipotekli' : 'ipotekten çıktı'}`);
+        break;
+      }
+      case 'giveGroup': {
+        const p = P(d.pid), g = String(d.group);
+        const squares = B.BOARD.filter((s) => (g === 'transit' || g === 'utility' ? s.type === g : s.group === g));
+        if (!squares.length) fail('Geçersiz set');
+        for (const s of squares) Object.assign(this.props[s.i], { owner: p.id, houses: 0, mortgaged: false });
+        T(`${p.name} şu seti aldı: ${squares.map((s) => s.short).join(', ')}`);
+        break;
+      }
+      case 'card': {
+        const p = P(d.pid), deck = d.deck === 'chest' ? 'chest' : 'chance', list = deck === 'chance' ? B.CHANCE : B.CHEST, k = Number(d.k);
+        if (!isInt(k) || !list[k]) fail('Kart bulunamadı');
+        if (this.cur() !== p) fail('Kart sadece sırası gelen oyuncuya uygulanır');
+        this.applyCard(p, deck, list[k]);
+        break;
+      }
+      case 'jail': this.sendToJail(P(d.pid)); break;
+      case 'jailCard': { const p = P(d.pid); p.jailCards++; T(`${p.name} bir af kartı aldı`); break; }
+      case 'resetTurn': this.turn = { hasRolled: false, doubles: 0, dice: null, pendingBuy: null }; T('Tur sıfırlandı, zar yeniden atılabilir'); break;
+      case 'forceNext': T('Sıra zorla geçirildi'); this.nextTurn(); break;
+      case 'scatter': {
+        const alive = this.alive();
+        for (const s of B.BOARD) if (B.isOwnable(s)) Object.assign(this.props[s.i], { owner: alive[Math.floor(this.rng() * alive.length)].id, houses: 0, mortgaged: false });
+        T('Tüm tapular oyunculara rastgele dağıtıldı');
+        break;
+      }
+      case 'clearBoard': {
+        for (const pr of Object.values(this.props)) Object.assign(pr, { owner: null, houses: 0, mortgaged: false });
+        T('Tüm tapular bankaya döndü');
+        break;
+      }
+      default: fail('Bilinmeyen test komutu');
+    }
+    this.version++;
+  }
+
   // ---------- istemciye giden durum ----------
   publicState() {
     const cur = this.cur();
@@ -526,6 +625,8 @@ class Game {
       trades: this.trades,
       winner: this.winner,
       lastCard: this.lastCard,
+      test: !!this.test,
+      forcedDice: this.test ? this.forcedDice || null : null,
       lastDice: this.lastDice || null,
       version: this.version,
     };

@@ -31,6 +31,21 @@ npm test           # kural testleri + 300 bot oyunu + 120 eşzamanlı istemci te
 
 Aynı bilgisayarda iki oyuncu denemek için bir pencereyi normal, diğerini gizli sekmede aç.
 
+## Test modu (tek başına her özelliği deneme)
+
+```bash
+npm run test-modu   # http://localhost:3000 — giriş ekranında "Test masası kur" çıkar
+```
+
+- Sen + 1–5 hayali oyuncuyla masa kurulur, oyun hemen başlar.
+- **Kontrol:** sıra kimdeyse onu sen oynatırsın / sen tek oyuncusun, diğerleri bot / koltuğu elle seçersin
+  (bir oyuncunun kartına tıklamak o koltuğa geçirir).
+- **Test paneli:** sonraki zarı ayarla, piyonu ışınla, bakiye ayarla, tapu/set/ev/otel/ipotek ata,
+  istediğin kartı oynat, disipline gönder, af kartı ver, turu sıfırla, hazır senaryolar.
+
+Test modu yalnızca `--test` bayrağı (ya da `KB_TEST_MODE=1`) ile açılır. Yayındaki sunucuyu
+**asla** bu bayrakla başlatma; normal sunucu test masası ve test komutlarını reddeder (testlerle doğrulanır).
+
 ## Ücretsiz yayına alma (önerilen: Render)
 
 100+ eşzamanlı oyuncu bu sunucu için hafif bir yük (her oda birkaç KB bellek; testte 120 istemci

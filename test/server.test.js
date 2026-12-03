@@ -17,6 +17,10 @@ test('uçtan uca: oda kur, katıl, başlat, oyna, yeniden bağlan; 120 eşzamanl
   assert.ok(ra.ok, ra.error);
   const rb = await emit(b, 'join', { code: ra.code.toLowerCase(), name: 'Bora', token: 'tokenBBBBBBBBBBBBBBBB' });
   assert.ok(rb.ok, rb.error);
+  const noTest = await emit(b, 'createTest', { name: 'X', token: 'tokenXXXXXXXXXXXXXXXX', bots: 2 });
+  assert.strictEqual(noTest.ok, false, 'normal sunucuda test masası kurulamamalı');
+  const noDebug = await emit(a, 'debug', { type: 'setMoney', data: { pid: ra.playerId, money: 99999 } });
+  assert.strictEqual(noDebug.ok, false);
   const bad = await emit(b, 'action', { type: 'start' });
   assert.strictEqual(bad.ok, false);
   assert.ok((await emit(a, 'action', { type: 'start' })).ok);

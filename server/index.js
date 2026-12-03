@@ -12,6 +12,10 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
 const IDLE_ROOM_MS = 20 * 60 * 1000;   // kimsenin bağlı olmadığı oda bu süre sonra silinir
 const HOST_HANDOFF_MS = 60 * 1000;     // kurucu bu kadar süre kopuk kalırsa yetki devredilir
+// Test modu: tek kişinin tüm koltukları oynatıp hile paneli kullanabildiği masalar.
+// Yayında KAPALI kalmalı; sadece 'node server/index.js --test' ya da KB_TEST_MODE=1 ile açılır.
+const TEST_MODE = process.env.KB_TEST_MODE === '1' || process.argv.includes('--test');
+const BOT_NAMES = ['Bora', 'Cemre', 'Deniz', 'Ece', 'Kaan'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -146,7 +150,38 @@ function handler(socket, fn) {
 }
 
 io.on('connection', (socket) => {
-  socket.emit('board', { board: B.BOARD, groups: B.GROUPS });
+  socket.emit('board', {
+    board: B.BOARD, groups: B.GROUPS, testMode: TEST_MODE,
+    cards: TEST_MODE ? { chance: B.CHANCE.map((c) => c.text), chest: B.CHEST.map((c) => c.text) } : null,
+  });
+
+  socket.on('createTest', handler(socket, function (s, { name, token, bots }) {
+    if (!TEST_MODE) throw new GameError('Test modu bu sunucuda kapalı');
+    if (!validToken(token)) throw new GameError('Geçersiz oturum');
+    if (rooms.size >= MAX_ROOMS) throw new GameError('Sunucu şu an dolu');
+    const n = Math.min(5, Math.max(1, Number(bots) || 3));
+    const code = newCode();
+    const game = new Game(code);
+    game.test = true;
+    const room = { game, tokens: new Map(), sockets: new Map(), emptySince: null, test: true };
+    rooms.set(code, room);
+    const pid = crypto.randomUUID();
+    game.addPlayer(pid, name || 'Test');
+    room.tokens.set(token, pid);
+    room.ownerPid = pid;
+    for (let k = 0; k < n; k++) game.addPlayer(crypto.randomUUID(), BOT_NAMES[k]);
+    game.act(pid, 'start');
+    attach(s, room, pid);
+    broadcast(room);
+    return { code, playerId: pid };
+  }));
+
+  socket.on('debug', handler(socket, function (s, { type, data }) {
+    const room = rooms.get(s.data.code);
+    if (!TEST_MODE || !room || !room.test || room.ownerPid !== s.data.pid) throw new GameError('Test komutu kullanılamaz');
+    room.game.debug(String(type), data);
+    broadcast(room);
+  }));
 
   socket.on('create', handler(socket, function (s, { name, token }) {
     if (!validToken(token)) throw new GameError('Geçersiz oturum');
@@ -193,10 +228,12 @@ io.on('connection', (socket) => {
     else broadcast(room);
   }));
 
-  socket.on('action', handler(socket, function (s, { type, data }) {
+  socket.on('action', handler(socket, function (s, { type, data, as }) {
     const room = rooms.get(s.data.code);
     if (!room) throw new GameError('Bir odada değilsin');
-    room.game.act(s.data.pid, String(type), data);
+    // test masasında kurucu, herhangi bir koltuk adına oynayabilir
+    const actor = TEST_MODE && room.test && as && room.ownerPid === s.data.pid && room.game.player(as) ? as : s.data.pid;
+    room.game.act(actor, String(type), data);
     broadcast(room);
   }));
 
