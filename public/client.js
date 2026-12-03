@@ -190,7 +190,7 @@
       }, kids);
     });
     const mid = h('div', { class: 'mid' },
-      h('div', { class: 'emblem' }, icon('star'), h('div', { class: 't' }, 'Kampüs Baronu'), h('div', { class: 's' }, 'Yıldız Teknik sürümü')),
+      h('div', { class: 'emblem' }, icon('star'), h('div', { class: 't' }, 'YILDIZ TEKNİK'), h('div', { class: 's' }, 'Kampüs Baronu')),
       h('div', { class: 'deck chance' }, h('div', null, icon('megaphone'), 'Rektörlük Duyurusu')),
       h('div', { class: 'deck chest' }, h('div', null, icon('chat'), 'Kampüs Dedikodusu')),
       withPieces ? h('div', { class: 'dice' }, cube('d0'), cube('d1')) : null,
