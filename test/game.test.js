@@ -170,7 +170,7 @@ test('yeni kartlar: tur bekleme, herkes öder, fakülte başına para, en yakın
   card(a, 'allPay', { amount: 40 });
   g.players.forEach((p, k) => assert.strictEqual(p.money, before[k] - 40));
 
-  // fakülte başına para: 6 ve 8 fakülte, 11 (Yemekhane) değil
+  // fakülte başına para: 6 ve 8 fakülte, 11 (21co) değil
   for (const i of [6, 8, 11]) g.props[i].owner = a.id;
   const m = a.money;
   card(a, 'perOwned', { amount: 60, filter: 'faculty' });

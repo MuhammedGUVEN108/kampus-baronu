@@ -588,7 +588,7 @@
       const desc = {
         go: 'Buradan her geçişinde 200 YL burs alırsın.',
         jail: 'Ziyarete geldiysen bir şey olmaz. Cezalıysan çift atman, 50 YL ödemen ya da af kartı kullanman gerekir.',
-        parking: 'Çimlere uzan, nefeslen. Burada bir şey olmaz.',
+        parking: 'Orta Bahçe\'de güneşlen, nefeslen. Burada bir şey olmaz.',
         gotojail: 'Doğrudan Disiplin Kurulu\'na gidersin. Başlangıçtan geçsen de burs alamazsın.',
         chance: 'Rektörlük Duyurusu destesinden bir kart çekersin.',
         chest: 'Kampüs Dedikodusu destesinden bir kart çekersin.',
