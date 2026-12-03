@@ -20,7 +20,8 @@ const GROUPS = {
 
 // rent: [arsa, 1 ev, 2 ev, 3 ev, 4 ev, otel]
 const P = (name, short, group, price, rent) => ({ type: 'property', name, short, group, price, rent });
-const T = (name, short) => ({ type: 'transit', name, short, price: 200 });
+// line: karede görünen hat kodu, color: rozet rengi, kind: metro | bus
+const T = (name, short, line, color, kind) => ({ type: 'transit', name, short, price: 200, line, color, kind });
 const U = (name, short) => ({ type: 'utility', name, short, price: 150 });
 
 const BOARD = [
@@ -29,7 +30,7 @@ const BOARD = [
   { type: 'chest', name: 'Kampüs Dedikodusu', short: 'Dedikodu' },
   P('Gülbahar Hatun Yurdu', 'Gülbahar Hatun', 'kahve', 60, [4, 20, 60, 180, 320, 450]),
   { type: 'tax', name: 'Harç Ödemesi', short: 'Harç', amount: 200 },
-  T('Davutpaşa-YTÜ Metro', 'Metro'),
+  T('M1A Metro Hattı', 'Metro', 'M1A', '#d8232a', 'metro'),
   P('Mimarlık Fakültesi', 'Mimarlık', 'acikmavi', 100, [6, 30, 90, 270, 400, 550]),
   { type: 'chance', name: 'Rektörlük Duyurusu', short: 'Duyuru' },
   P('Sanat ve Tasarım Fakültesi', 'Sanat ve Tasarım', 'acikmavi', 100, [6, 30, 90, 270, 400, 550]),
@@ -39,7 +40,7 @@ const BOARD = [
   U('Kampüs Wi-Fi', 'Wi-Fi'),
   P('Büyük Ev', 'Büyük Ev', 'pembe', 140, [10, 50, 150, 450, 625, 750]),
   P('Hokka', 'Hokka', 'pembe', 160, [12, 60, 180, 500, 700, 900]),
-  T('Ring Servisi', 'Ring'),
+  T('Kampüs İçi Ring', 'Ring', 'RİNG', '#1b3a8c', 'bus'),
   P('Orta Bahçe', 'Orta Bahçe', 'turuncu', 180, [14, 70, 200, 550, 750, 950]),
   { type: 'chest', name: 'Kampüs Dedikodusu', short: 'Dedikodu' },
   P('Kulüpler Vadisi', 'Kulüpler Vadisi', 'turuncu', 180, [14, 70, 200, 550, 750, 950]),
@@ -49,7 +50,7 @@ const BOARD = [
   { type: 'chance', name: 'Rektörlük Duyurusu', short: 'Duyuru' },
   P('Tarihi Hamam', 'Tarihi Hamam', 'kirmizi', 220, [18, 90, 250, 700, 875, 1050]),
   P('Kongre Merkezi', 'Kongre Merkezi', 'kirmizi', 240, [20, 100, 300, 750, 925, 1100]),
-  T('Barbaros Bulvarı Durağı', 'Barbaros'),
+  T('M1B Metro Hattı', 'Metro', 'M1B', '#d8232a', 'metro'),
   P('Elektrik-Elektronik Fakültesi', 'Elektrik-Elektronik', 'sari', 260, [22, 110, 330, 800, 975, 1150]),
   P('Makine Fakültesi', 'Makine Fak.', 'sari', 260, [22, 110, 330, 800, 975, 1150]),
   U('Kampüs Enerji', 'Enerji'),
@@ -59,7 +60,7 @@ const BOARD = [
   P('Gemi İnşaatı ve Denizcilik Fakültesi', 'Gemi İnşaatı', 'yesil', 300, [26, 130, 390, 900, 1100, 1275]),
   { type: 'chest', name: 'Kampüs Dedikodusu', short: 'Dedikodu' },
   P('Bilgisayar ve Bilişim Bilimleri Fakültesi', 'Bilgisayar ve Bilişim', 'yesil', 320, [28, 150, 450, 1000, 1200, 1400]),
-  T('Beşiktaş İskelesi', 'İskele'),
+  T('41AT Otobüs Hattı', 'Otobüs', '41AT', '#0a7f5a', 'bus'),
   { type: 'chance', name: 'Rektörlük Duyurusu', short: 'Duyuru' },
   // GEÇİCİ: Koyu Mavi'nin ikinci yeri henüz seçilmedi; ad ve kısa adı buradan değiştir
   P('Yıldız Teknopark', 'Teknopark', 'lacivert', 350, [35, 175, 500, 1100, 1300, 1500]),
@@ -76,7 +77,7 @@ const CHANCE = [ // Rektörlük Duyurusu
   { text: 'Çukursaray\'da törene davetlisin. Oraya ilerle.', kind: 'moveTo', target: 39 },
   { text: 'Yemekhanede pilav günü! Yemekhane\'ye ilerle.', kind: 'moveTo', target: 11 },
   { text: 'Final haftası! Merkez Kütüphane\'ye ilerle.', kind: 'moveTo', target: 21 },
-  { text: 'Derse geç kaldın, en yakın ulaşım noktasına koş.', kind: 'nearest', target: 'transit' },
+  { text: 'Derse geç kaldın, en yakın hatta koş.', kind: 'nearest', target: 'transit' },
   { text: 'Unuttuğun öğrenci kartı için 3 kare geri dön.', kind: 'back', n: 3 },
   { text: 'Kopya şüphesi! Doğrudan Disiplin Kurulu\'na git, başlangıçtan geçme.', kind: 'jail' },
   { text: 'Disiplin affı çıktı. Bu kartı saklayabilirsin.', kind: 'jailCard' },

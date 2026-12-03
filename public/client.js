@@ -119,7 +119,7 @@
   const ownable = (sq) => sq.type === 'property' || sq.type === 'transit' || sq.type === 'utility';
   const groupOf = (i) => S.board.filter((s) => s.group === S.board[i].group).map((s) => s.i);
   const groupHasHouses = (i) => S.board[i].type === 'property' && groupOf(i).some((j) => st().props[j].houses > 0);
-  const sqColor = (sq) => (sq.group ? S.groups[sq.group].color : sq.type === 'transit' ? '#3ee6ff' : sq.type === 'utility' ? '#3dffa2' : '#7d8cd9');
+  const sqColor = (sq) => (sq.group ? S.groups[sq.group].color : sq.type === 'transit' ? sq.color || '#3ee6ff' : sq.type === 'utility' ? '#3dffa2' : '#7d8cd9');
   const rollKeyOf = (s) => { const l = [...s.log].reverse().find((x) => x.text.includes('zar attı')); return l ? l.t + l.text : null; };
   const cardKeyOf = (s) => {
     if (!s.lastCard) return null;
@@ -169,11 +169,14 @@
   }
   const cellSide = (i) => (i % 10 === 0 ? 'corner' : i < 10 ? 's-b' : i < 20 ? 's-l' : i < 30 ? 's-t' : 's-r');
 
+  const lineBadge = (sq) => h('div', { class: 'line-badge ' + sq.kind, style: { '--lc': sq.color } }, sq.line);
+
   function buildBoard(withPieces) {
     const cells = S.board.map((sq) => {
       const [r, c] = cellPos(sq.i), side = cellSide(sq.i), kids = [];
       if (sq.type === 'property') kids.push(h('div', { class: 'bar' }), h('div', { class: 'nm' }, sq.short), h('div', { class: 'pr' }, fmt(sq.price)));
       else if (side === 'corner') kids.push(h('div', { class: 'ic' }, icon(CELL_ICON[sq.i])), h('div', { class: 'nm' }, sq.short));
+      else if (sq.line) kids.push(h('div', { class: 'nm' }, sq.short), lineBadge(sq), h('div', { class: 'pr' }, fmt(sq.price)));
       else kids.push(h('div', { class: 'nm' }, sq.short), h('div', { class: 'ic' }, icon(CELL_ICON[sq.i] || TYPE_ICON[sq.type])),
         h('div', { class: 'pr' }, sq.price ? fmt(sq.price) : sq.amount ? fmt(sq.amount) : ''));
       kids.push(h('div', { class: 'blds' }));
@@ -572,10 +575,10 @@
 
   function openDeed(i) { S.modal = { type: 'deed', i }; renderDeed(); }
   function renderDeed() {
-    const s = st(), sq = S.board[S.modal.i], light = sq.group === 'sari' || sq.type === 'transit' || sq.type === 'utility' || sq.group === 'acikmavi';
+    const s = st(), sq = S.board[S.modal.i], light = sq.group === 'sari' || sq.type === 'utility' || sq.group === 'acikmavi';
     const head = h('div', { class: 'deed-head', style: { '--c': sqColor(sq), color: light ? '#0b1236' : '#fff' } },
-      h('small', null, sq.group ? S.groups[sq.group].name : { transit: 'Ulaşım', utility: 'Kampüs hizmeti', chance: 'Kart', chest: 'Kart', tax: 'Ödeme', go: 'Köşe', jail: 'Köşe', parking: 'Köşe', gotojail: 'Köşe' }[sq.type]),
-      h('h2', null, sq.name));
+      h('small', null, sq.group ? S.groups[sq.group].name : { transit: sq.kind === 'metro' ? 'Metro hattı' : 'Otobüs hattı', utility: 'Kampüs hizmeti', chance: 'Kart', chest: 'Kart', tax: 'Ödeme', go: 'Köşe', jail: 'Köşe', parking: 'Köşe', gotojail: 'Köşe' }[sq.type]),
+      h('h2', null, sq.name), sq.line ? lineBadge(sq) : null);
     const close = h('button', { class: 'btn', onclick: closeLayer }, 'Kapat');
     if (!ownable(sq)) {
       const desc = {
@@ -598,7 +601,7 @@
       ['1 ev', '2 ev', '3 ev', '4 ev', 'Otel'].forEach((l, k) => rows.push(row(l, fmt(sq.rent[k + 1]), owner && pr.houses === k + 1)));
       rows.push(row('Ev ya da otel kurmak', fmt(S.groups[sq.group].houseCost)));
     } else if (sq.type === 'transit') {
-      [25, 50, 100, 200].forEach((r, k) => rows.push(row(`${k + 1} ulaşım noktası`, fmt(r))));
+      [25, 50, 100, 200].forEach((r, k) => rows.push(row(`${k + 1} hattın varsa`, fmt(r))));
     } else {
       rows.push(row('Tek hizmet', 'zar × 4'), row('İki hizmet', 'zar × 10'));
     }
@@ -763,7 +766,7 @@
     const ownSq = h('select', { 'aria-label': 'Tapu' }, squares(ownable));
     const houses = h('select', { 'aria-label': 'Bina' }, [0, 1, 2, 3, 4, 5].map((n) => opt(n, n === 5 ? 'Otel' : `${n} ev`)));
     const groupSel = h('select', { 'aria-label': 'Set' },
-      Object.entries(S.groups).map(([k, g]) => opt(k, g.name)), opt('transit', 'Ulaşım (4)'), opt('utility', 'Hizmetler (2)'));
+      Object.entries(S.groups).map(([k, g]) => opt(k, g.name)), opt('transit', 'Hatlar (4)'), opt('utility', 'Hizmetler (2)'));
     const deck = h('select', { 'aria-label': 'Deste' }, opt('chance', 'Rektörlük Duyurusu'), opt('chest', 'Kampüs Dedikodusu'));
     const card = h('select', { 'aria-label': 'Kart' });
     const fillCards = () => card.replaceChildren(...S.cards[deck.value].map((t, k) => opt(k, t)));

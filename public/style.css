@@ -511,3 +511,15 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 .pawn.me .base { box-shadow: 0 0 0 2px #e1a400, 0 0 0 3px var(--ink); }
 /* giriş ekranındaki dönen tahta da kâğıt olsun ama gece masasında dursun */
 .preview-stage .board { filter: drop-shadow(0 30px 40px rgba(0,0,0,.5)); }
+
+/* Hat rozetleri (istasyon kareleri ve tapu kartı): metro köşeli, otobüs/ring yuvarlak */
+.line-badge {
+  align-self: center; display: inline-flex; align-items: center; justify-content: center;
+  min-width: calc(var(--u) * 5); padding: calc(var(--u) * .4) calc(var(--u) * .6);
+  background: var(--lc); color: #fff; font-family: var(--display); font-weight: 800;
+  font-size: calc(var(--u) * 1.3); letter-spacing: .02em; line-height: 1;
+  border: 1px solid #17181c; box-shadow: 0 calc(var(--u) * .2) 0 #17181c;
+}
+.line-badge.metro { border-radius: calc(var(--u) * .35); }
+.line-badge.bus { border-radius: 999px; }
+.deed-head .line-badge { --u: 7px; margin-top: 10px; }
