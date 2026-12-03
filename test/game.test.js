@@ -1,0 +1,124 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { Game, GameError } = require('../server/game');
+const B = require('../server/board');
+
+// tekrarlanabilir rastgelelik
+function seeded(seed) {
+  return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+}
+function setup(n = 3, seed = 1) {
+  const g = new Game('TEST1', { rng: seeded(seed) });
+  for (let k = 0; k < n; k++) g.addPlayer(`p${k}`, `Oyuncu${k}`);
+  g.act('p0', 'start');
+  return g;
+}
+const tryAct = (g, pid, type, data) => { try { g.act(pid, type, data); return true; } catch (e) { if (!(e instanceof GameError)) throw e; return false; } };
+
+test('tahta 40 kare, köşeler yerinde', () => {
+  assert.strictEqual(B.BOARD.length, 40);
+  assert.deepStrictEqual([0, 10, 20, 30].map((i) => B.BOARD[i].type), ['go', 'jail', 'parking', 'gotojail']);
+});
+
+test('sıra dışı oyuncu zar atamaz, kurucu dışı başlatamaz', () => {
+  const g = new Game('X', { rng: seeded(3) });
+  g.addPlayer('a', 'A'); g.addPlayer('b', 'B');
+  assert.throws(() => g.act('b', 'start'), GameError);
+  g.act('a', 'start');
+  const other = g.players.find((p) => p !== g.cur());
+  assert.throws(() => g.act(other.id, 'roll'), /Sıra sende değil/);
+});
+
+test('kira, set ikiye katlama ve ev kurma', () => {
+  const g = setup(2);
+  const [a, b] = g.players;
+  g.props[1].owner = a.id; g.props[3].owner = a.id;
+  assert.strictEqual(g.rentFor(1), 4); // 2 × set bonusu
+  g.current = g.players.indexOf(a);
+  g.act(a.id, 'build', { i: 1 });
+  assert.throws(() => g.act(a.id, 'build', { i: 1 }), /eşit/);
+  g.act(a.id, 'build', { i: 3 });
+  g.act(a.id, 'build', { i: 1 });
+  assert.strictEqual(g.rentFor(1), 30);
+  assert.throws(() => g.act(a.id, 'mortgage', { i: 3 }), /binaları sat/);
+  assert.throws(() => g.act(b.id, 'build', { i: 1 }), /senin değil/);
+});
+
+test('takas: para ve mülk el değiştirir, binalı set takas edilemez', () => {
+  const g = setup(2);
+  const [a, b] = g.players;
+  g.props[5].owner = a.id; g.props[6].owner = b.id;
+  g.act(a.id, 'tradePropose', { to: b.id, give: { money: 100, props: [5] }, get: { money: 0, props: [6] } });
+  const id = g.trades[0].id;
+  g.act(b.id, 'tradeAccept', { id });
+  assert.strictEqual(g.props[5].owner, b.id);
+  assert.strictEqual(g.props[6].owner, a.id);
+  assert.strictEqual(a.money, 1400); assert.strictEqual(b.money, 1600);
+  assert.throws(() => g.act(a.id, 'tradePropose', { to: b.id, give: { money: 99999, props: [] }, get: {} }), /yetmiyor/);
+});
+
+test('iflas: varlıklar alacaklıya geçer, son kalan kazanır', () => {
+  const g = setup(2);
+  const [a, b] = g.players;
+  g.props[39].owner = b.id;
+  g.props[1].owner = a.id;
+  a.money = 10;
+  g.current = g.players.indexOf(a);
+  g.pay(a, b, 50, 'test');
+  assert.ok(a.money < 0);
+  assert.throws(() => g.act(a.id, 'endTurn'));
+  g.act(a.id, 'bankrupt');
+  assert.strictEqual(g.props[1].owner, b.id);
+  assert.strictEqual(g.phase, 'ended');
+  assert.strictEqual(g.winner, b.id);
+});
+
+test('simülasyon: 300 rastgele bot oyunu hatasız işler', () => {
+  let ended = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const n = 2 + (seed % 5);
+    const g = setup(n, seed);
+    const rnd = seeded(seed * 7);
+    for (let step = 0; step < 6000 && g.phase === 'playing'; step++) {
+      const p = g.cur();
+      // borç varsa kurtarmaya çalış, olmazsa iflas
+      if (p.money < 0) {
+        const mine = Object.entries(g.props).filter(([, pr]) => pr.owner === p.id).map(([i]) => +i);
+        const ok = mine.some((i) => tryAct(g, p.id, 'sellHouse', { i })) || mine.some((i) => tryAct(g, p.id, 'mortgage', { i }));
+        if (!ok) g.act(p.id, 'bankrupt');
+        continue;
+      }
+      // pasif oyuncular da arada bina kurar / takas önerir
+      const other = g.players[Math.floor(rnd() * g.players.length)];
+      if (!other.bankrupt && rnd() < 0.15) tryAct(g, other.id, 'build', { i: Math.floor(rnd() * 40) });
+      if (!other.bankrupt && rnd() < 0.02) {
+        const to = g.alive().find((x) => x !== other);
+        const theirs = Object.entries(g.props).filter(([, pr]) => pr.owner === to.id).map(([i]) => +i).slice(0, 1);
+        tryAct(g, other.id, 'tradePropose', { to: to.id, give: { money: 50, props: [] }, get: { money: 0, props: theirs } });
+      }
+      for (const tr of [...g.trades]) if (rnd() < 0.3) tryAct(g, tr.to, rnd() < 0.5 ? 'tradeAccept' : 'tradeReject', { id: tr.id });
+
+      const t = g.turn;
+      if (t.pendingBuy != null) { if (!tryAct(g, p.id, 'buy')) g.act(p.id, 'decline'); }
+      else if (!t.hasRolled) {
+        if (p.inJail && p.money > 200 && rnd() < 0.5) g.act(p.id, 'payJail');
+        else g.act(p.id, 'roll');
+      } else g.act(p.id, 'endTurn');
+
+      // değişmezler
+      for (const pl of g.players) {
+        assert.ok(Number.isInteger(pl.money), 'para tam sayı');
+        assert.ok(pl.pos >= 0 && pl.pos < 40, 'konum geçerli');
+      }
+      for (const pr of Object.values(g.props)) {
+        assert.ok(pr.houses >= 0 && pr.houses <= 5);
+        if (pr.owner) assert.ok(!g.player(pr.owner).bankrupt, 'iflas edenin mülkü kalmaz');
+      }
+      assert.ok(!g.cur().bankrupt || g.phase !== 'playing', 'sıra iflas edende olamaz');
+    }
+    if (g.phase === 'ended') ended++;
+    JSON.stringify(g.publicState());
+  }
+  assert.ok(ended > 100, `en az 100 oyun bitmeli (biten: ${ended})`);
+});
