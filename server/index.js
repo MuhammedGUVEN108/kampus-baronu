@@ -42,7 +42,7 @@ function serveStatic(req, res) {
     }
     res.writeHead(200, {
       'content-type': MIME[path.extname(file)] || 'application/octet-stream',
-      'cache-control': path.extname(file) === '.html' ? 'no-cache' : 'public, max-age=300',
+      'cache-control': 'no-cache', // küçük dosyalar; yeni sürüm hemen görünsün
     });
     res.end(data);
   });

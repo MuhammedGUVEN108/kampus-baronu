@@ -3,16 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b2a55">
-  <meta name="description" content="Kampüs Baronu: YTÜ öğrencileri için arkadaşlarla tarayıcıda oynanan emlak ticareti oyunu.">
-  <title>Kampüs Baronu · YTÜ</title>
+  <meta name="theme-color" content="#070c22">
+  <meta name="description" content="Kampüs Baronu: Yıldızlıların arkadaşlarıyla tarayıcıda oynadığı emlak ticareti oyunu.">
+  <title>Kampüs Baronu</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Manrope:wght@400..800&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div id="app"></div>
-  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box" id="modal-box"></div></div>
-  <div id="toasts"></div>
+  <div id="layer"></div>
+  <div id="toasts" aria-live="polite"></div>
   <script src="/socket.io/socket.io.min.js"></script>
   <script src="/client.js"></script>
 </body>
