@@ -903,7 +903,9 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   world.add(barracks);
   facade(barracks, 62, 6.5, 6, '#e6d6b4', '#e6d6b4', 0, 0, 0, 'arch', 2.1, 1.6);
   blk(barracks, 62.4, 0.4, 6.4, mat('#cdb88f'), 0, 6.5, 0);
-  const kRoof = cone(barracks, 1, 1, 4, mat('#a5432f', 0.85), 0, 6.9, 0, Math.PI / 4);
+  // kırma çatı: 45° dönüşü geometriye uygula, yoksa ölçek döndürülmüş piramide binip ufka dev bir üçgen çiziyordu
+  const kRoof = cone(barracks, 1, 1, 4, mat('#a5432f', 0.85), 0, 6.9, 0);
+  kRoof.geometry.rotateY(Math.PI / 4);
   kRoof.scale.set(44, 2.2, 4.6);
   kRoof.position.y = 6.9 + 1.1;
   facade(barracks, 10, 9, 7.2, '#ead9b4', '#ead9b4', 0, 0, 0.4, 'arch', 2.2, 1.6);
@@ -1190,7 +1192,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
           piece.traverse((o) => { if (o.isMesh) o.castShadow = true; });
           const tag = nameTag(p.name, p.color);
           world.add(piece, tag);
-          e = { piece, tag, key, color: p.color, vehicle, idx: i, slot, t0: 0, dur: 0, from: slotPos(i, slot), to: slotPos(i, slot) };
+          e = { piece, tag, key, color: p.color, vehicle, idx: i, slot, t0: 0, dur: 0, arc: 0, from: slotPos(i, slot), to: slotPos(i, slot) }; // arc yoksa y NaN olup piyon kayboluyordu
           piece.position.copy(e.to);
           orientPiece(e, i);
           pawns.set(p.id, e);
@@ -1400,7 +1402,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     btnFollow.setAttribute('aria-pressed', String(m === 'follow'));
     btnOverview.classList.toggle('on', m === 'overview');
     btnFollow.classList.toggle('on', m === 'follow');
-    if (m === 'overview') { yaw = 0; pitchAdj = 0; zoom = 1; pan.set(0, 0, 0); }
+    yaw = 0; pitchAdj = 0; zoom = 1; // genel plandaki yakınlık/dönüş piyon izlemeye taşınmasın
+    if (m === 'overview') pan.set(0, 0, 0);
   }
   setCamMode(camMode);
   btnOverview.addEventListener('click', () => setCamMode('overview'));
@@ -1438,8 +1441,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
       else { target = e.piece.position.clone(); target.y = 0; inward = tiles[e.idx].f.inward; }
     }
     const dir = inward.clone().applyAxisAngle(V(0, 1, 0), yaw);
-    const back = camera.aspect < 1 ? 13 : 10;
-    const pitch = clamp(Math.atan(0.78) + pitchAdj, 0.1, 1.53), rad = Math.hypot(back, back * 0.78) * zoom;
+    const back = camera.aspect < 1 ? 18 : 13; // piyon ve çevresindeki kareler birlikte görünsün
+    const pitch = clamp(Math.atan(0.78) + pitchAdj, 0.1, 1.53), rad = Math.hypot(back, back * 0.78) * clamp(zoom, 0.75, 2); // piyon hep görünsün
     wantLook.copy(target).addScaledVector(inward, -1.6).add(V(0, 1.2, 0));
     wantPos.copy(target).addScaledVector(dir, Math.cos(pitch) * rad).add(V(0, Math.sin(pitch) * rad, 0));
   }
@@ -1624,6 +1627,9 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     camera.position.copy(camPos); camera.lookAt(camLook);
     const focusDist = camPos.distanceTo(camLook); // dar ekranda kamera uzaklaşır; sis kampüsü yutmasın
     scene.fog.near = focusDist + 25; scene.fog.far = focusDist + 170;
+    // uzaklaşınca derinlik hassasiyeti düşüp yüzeyler titriyordu: yakın düzlemi uzaklıkla büyüt
+    const near = clamp(focusDist * 0.04, 0.5, 6), far = focusDist + 200;
+    if (Math.abs(camera.near - near) > 0.05 || camera.far !== far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
     updateCrowd(dt, clock);
     animatePawns();
     updateDice(dt);
