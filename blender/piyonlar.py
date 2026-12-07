@@ -125,71 +125,108 @@ def base(p):
     cyl(p, player, 0.43, 0.02, (0, 0, 0.1), verts=48, bevel=0.008)
 
 # ------------------------------------------------------------------ piyonlar
-def vehicle(p, metro):
-    """three.js'te araç +X yönüne bakar; Blender'da da +X öne."""
-    L = 1.32 if metro else 1.2
-    H, W, Z0 = 0.5, 0.46, 0.21          # gövde yüksekliği, genişliği, taban yüksekliği
-    body = mat('Metro Govde' if metro else 'Otobus Govde', '#c9d3d9' if metro else '#2f86c8', 0.3, 0.35 if metro else 0.1)
-    stripe = mat('Metro Serit' if metro else 'Otobus Serit', '#1f5fae' if metro else '#f4f6f8', 0.35)
-    roof = mat('Tavan', '#eef1f3', 0.4)
-    glass = mat('Cam', '#14212c', 0.08, 0.2)
-    door = mat('Kapi Cami', '#2b4a5e', 0.1, 0.2)
+def wheels(p, xs, W, r=0.1, z=0.21, arch=True):
     rubber = mat('Lastik', '#1d1f22', 0.85)
     hub = mat('Jant', '#b8c2c8', 0.25, 0.9)
     dark = mat('Koyu', '#2a2f35', 0.6)
+    for x in xs:
+        for s in (-1, 1):
+            cyl(p, rubber, r, 0.07, (x, s * (W / 2 - 0.02), z), rot=(math.radians(90), 0, 0), verts=20, bevel=0.02)
+            cyl(p, hub, r * 0.55, 0.075, (x, s * (W / 2 - 0.02), z), rot=(math.radians(90), 0, 0), verts=16, bevel=0.01)
+        if arch:
+            box(p, dark, (r * 2.6, W + 0.004, 0.06), (x, 0, z + r * 0.9), bevel=0.02)
+
+def bus(p):
+    """İETT sarısı solo otobüs (Otokar Kent 290LF / Mercedes Conecto çizgisi). Ön +X, kapılar sağda (-Y)."""
+    L, H, W, Z0 = 1.2, 0.52, 0.46, 0.21
+    yellow = mat('IETT Sari', '#ffcc00', 0.3)
+    glass = mat('Siyah Cam', '#0f1317', 0.08, 0.2)
+    white = mat('Beyaz', '#f4f4f0', 0.4)
+    ink = mat('Murekkep', '#15181c', 0.5)
     light = mat('Far', '#fff6d8', 0.2, emit='#ffe9a8', strength=4)
     tail = mat('Stop', '#ff3b3b', 0.3, emit='#ff2020', strength=2.5)
     led = mat('Tabela', '#ff9d2e', 0.3, emit='#ffa640', strength=6)
-
-    cz = Z0 + H / 2
-    box(p, body, (L, W, H), (0, 0, cz), bevel=0.07 if not metro else 0.11, seg=3)
-    # pencere bandı: gövdeden hafif taşan koyu cam, üstüne gövde renginde dikmeler
-    band_h = 0.17
-    bz = Z0 + H - 0.13
-    box(p, glass, (L - 0.22, W + 0.012, band_h), (-0.03, 0, bz), bevel=0.02)
-    n = 5 if metro else 4
-    for i in range(n + 1):
-        x = -L / 2 + 0.08 + i * (L - 0.22) / n
-        box(p, body, (0.035, W + 0.02, band_h + 0.01), (x, 0, bz), bevel=0.008)
-    # ön cam (eğimli otobüste büyük, metroda burunlu)
-    box(p, glass, (0.03, W - 0.07, 0.24), (L / 2 - 0.005, 0, Z0 + H - 0.17), bevel=0.012,
-        rot=(0, math.radians(-8 if not metro else -14), 0))
-    # alt şerit
-    box(p, stripe, (L + 0.006, W + 0.008, 0.06), (0, 0, Z0 + 0.12), bevel=0.01)
-    if metro:
-        box(p, stripe, (L + 0.006, W + 0.008, 0.025), (0, 0, Z0 + 0.2), bevel=0.006)
-    # kapılar (sağ yan, -Y)
-    for x in ([-0.32, 0.22] if not metro else [-0.38, 0.0, 0.38]):
-        dh = H - 0.1
-        box(p, door, (0.14, 0.012, dh), (x, -W / 2 - 0.004, Z0 + 0.04 + dh / 2), bevel=0.006)
-        box(p, dark, (0.006, 0.016, dh), (x, -W / 2 - 0.007, Z0 + 0.04 + dh / 2), bevel=0)
-    # tabela
-    box(p, dark, (0.02, 0.3, 0.075), (L / 2 + 0.006, 0, Z0 + H - 0.04), bevel=0.006)
-    text(p, led, 'M1A' if metro else '41AT', 0.06, (L / 2 + 0.018, 0, Z0 + H - 0.04),
-         (math.radians(90), 0, math.radians(90)), depth=0.002)
-    # farlar, stoplar
+    box(p, yellow, (L, W, H), (0, 0, Z0 + H / 2), bevel=0.06, seg=3)
+    # tavan: açık gri, klima kutusu
+    box(p, white, (L - 0.03, W - 0.03, 0.02), (0, 0, Z0 + H + 0.004), bevel=0.008)
+    box(p, white, (0.34, 0.32, 0.06), (-0.08, 0, Z0 + H + 0.04), bevel=0.025)
+    # yanlarda kesintisiz siyah pencere bandı
+    box(p, glass, (L - 0.1, W + 0.012, 0.24), (0.01, 0, Z0 + 0.385), bevel=0.018)
+    # pencere altında İETT dama şeridi (iki sıra beyaz kare)
+    q = 0.022
+    n = int((L - 0.3) / (2 * q))
+    for side in (-1, 1):
+        for row in range(2):
+            for i in range(n):
+                x = -L / 2 + 0.1 + (2 * i + row) * q
+                z = Z0 + 0.252 - row * q
+                box(p, white, (q, 0.004, q), (x, side * (W / 2 + 0.002), z), bevel=0)
+    # ön: büyük siyah cam + LED hat tabelası + farlar + İETT yazısı
+    box(p, glass, (0.02, W - 0.04, 0.3), (L / 2 + 0.002, 0, Z0 + 0.35), bevel=0.012)
+    box(p, ink, (0.012, 0.34, 0.06), (L / 2 + 0.012, 0, Z0 + 0.465), bevel=0.004)
+    text(p, led, '41AT', 0.05, (L / 2 + 0.02, 0, Z0 + 0.465), (math.radians(90), 0, math.radians(90)), depth=0.002)
+    text(p, ink, 'İETT', 0.04, (L / 2 + 0.003, 0.0, Z0 + 0.13), (math.radians(90), 0, math.radians(90)), depth=0.003)
     for s in (-1, 1):
-        box(p, light, (0.02, 0.07, 0.035), (L / 2 + 0.004, s * 0.16, Z0 + 0.09), bevel=0.008)
-        box(p, tail, (0.02, 0.05, 0.06), (-L / 2 - 0.004, s * 0.17, Z0 + 0.13), bevel=0.008)
-    # tekerlekler
-    wx = [-L * 0.32, L * 0.32]
-    for x in wx:
-        for s in (-1, 1):
-            cyl(p, rubber, 0.1, 0.07, (x, s * (W / 2 - 0.02), 0.21), rot=(math.radians(90), 0, 0), verts=20, bevel=0.02)
-            cyl(p, hub, 0.055, 0.075, (x, s * (W / 2 - 0.02), 0.21), rot=(math.radians(90), 0, 0), verts=16, bevel=0.01)
-        box(p, dark, (0.26, W + 0.004, 0.06), (x, 0, 0.21 + 0.09), bevel=0.02)  # çamurluk kemeri
-    if metro:
-        # pantograf
-        box(p, dark, (0.3, 0.2, 0.03), (0.05, 0, Z0 + H + 0.015), bevel=0.01)
-        for a in (35, -35):
-            box(p, hub, (0.2, 0.018, 0.018), (0.05, 0, Z0 + H + 0.08), bevel=0.004, rot=(0, math.radians(a), 0))
-        box(p, hub, (0.04, 0.24, 0.015), (0.05, 0, Z0 + H + 0.14), bevel=0.004)
-        # vagon birleşimi arka körük
-        box(p, dark, (0.06, W - 0.06, H - 0.08), (-L / 2 - 0.02, 0, cz), bevel=0.015)
-    else:
-        box(p, roof, (0.36, 0.3, 0.07), (-0.12, 0, Z0 + H + 0.03), bevel=0.025)  # klima
-        for s in (-1, 1):  # aynalar
-            box(p, dark, (0.02, 0.06, 0.09), (L / 2 + 0.03, s * (W / 2 + 0.05), Z0 + H - 0.12), bevel=0.008)
+        box(p, light, (0.02, 0.075, 0.035), (L / 2 + 0.002, s * 0.16, Z0 + 0.08), bevel=0.01)
+        box(p, tail, (0.02, 0.045, 0.1), (-L / 2 - 0.002, s * 0.18, Z0 + 0.2), bevel=0.008)
+        box(p, ink, (0.025, 0.02, 0.1), (L / 2 + 0.05, s * (W / 2 + 0.01), Z0 + 0.43), bevel=0.006)  # ayna
+        box(p, ink, (0.06, 0.012, 0.012), (L / 2 + 0.025, s * (W / 2 + 0.005), Z0 + 0.49), bevel=0)
+    # arka cam
+    box(p, glass, (0.012, W - 0.1, 0.16), (-L / 2 - 0.001, 0, Z0 + 0.41), bevel=0.01)
+    # kapılar: sağ yanda ön (ön tekerin önünde) ve orta; çift kanat
+    for x in (L / 2 - 0.12, -0.04):
+        box(p, glass, (0.15, 0.014, H - 0.08), (x, -W / 2 - 0.003, Z0 + 0.03 + (H - 0.08) / 2), bevel=0.006)
+        box(p, yellow, (0.008, 0.018, H - 0.08), (x, -W / 2 - 0.005, Z0 + 0.03 + (H - 0.08) / 2), bevel=0)
+    wheels(p, [L / 2 - 0.3, -L / 2 + 0.26], W)
+
+def metro(p):
+    """M1 hattının ABB/SGP hafif metro aracı: gümüş gövde, alt turuncu, üst açık mavi şerit."""
+    L, H, W, Z0 = 1.32, 0.5, 0.44, 0.21
+    silver = mat('Metro Gumus', '#a9b0b6', 0.32, 0.6)
+    orange = mat('Metro Turuncu', '#e8741e', 0.4)
+    blue = mat('Metro Mavi', '#4aa3d6', 0.4)
+    glass = mat('Siyah Cam', '#0f1317', 0.08, 0.2)
+    ink = mat('Murekkep', '#15181c', 0.5)
+    seam = mat('Koyu', '#2a2f35', 0.6)
+    hub = mat('Jant', '#b8c2c8', 0.25, 0.9)
+    light = mat('Far', '#fff6d8', 0.2, emit='#ffe9a8', strength=4)
+    led = mat('Tabela', '#ff9d2e', 0.3, emit='#ffa640', strength=6)
+    red = mat('M1 Kirmizi', '#e3262e', 0.4)
+    box(p, silver, (L, W, H), (0, 0, Z0 + H / 2), bevel=0.05, seg=3)
+    box(p, orange, (L + 0.006, W + 0.008, 0.075), (0, 0, Z0 + 0.1), bevel=0.01)
+    box(p, blue, (L + 0.006, W + 0.008, 0.02), (0, 0, Z0 + H - 0.055), bevel=0.004)
+    # yan pencereler (iki yanda simetrik) ve kapılar
+    doors = [-0.33, 0.22]
+    xs = [x for x in [-0.56, -0.47, -0.19, -0.05, 0.08, 0.36, 0.47] ]
+    for x in xs:
+        box(p, glass, (0.085, W + 0.01, 0.14), (x, 0, Z0 + 0.32), bevel=0.014)
+    for x in doors:
+        box(p, seam, (0.16, W + 0.012, 0.37), (x, 0, Z0 + 0.04 + 0.185), bevel=0.006)
+        box(p, silver, (0.072, W + 0.016, 0.355), (x - 0.039, 0, Z0 + 0.045 + 0.1775), bevel=0.004)
+        box(p, silver, (0.072, W + 0.016, 0.355), (x + 0.039, 0, Z0 + 0.045 + 0.1775), bevel=0.004)
+        for d in (-0.039, 0.039):
+            box(p, glass, (0.045, W + 0.02, 0.13), (x + d, 0, Z0 + 0.32), bevel=0.008)
+    # ön yüz: büyük ön cam, yan küçük cam, LED tabela, geniş farlar, M1A rozeti
+    fx = L / 2 + 0.003
+    box(p, glass, (0.012, 0.25, 0.17), (fx, 0.06, Z0 + 0.3), bevel=0.012)
+    box(p, glass, (0.012, 0.085, 0.17), (fx, -0.15, Z0 + 0.3), bevel=0.012)
+    box(p, ink, (0.012, 0.22, 0.05), (fx + 0.002, 0.04, Z0 + 0.43), bevel=0.004)
+    text(p, led, 'M1A', 0.042, (fx + 0.009, 0.04, Z0 + 0.43), (math.radians(90), 0, math.radians(90)), depth=0.002)
+    for s in (-1, 1):
+        box(p, light, (0.012, 0.11, 0.028), (fx, s * 0.12, Z0 + 0.19), bevel=0.008)
+    cyl(p, red, 0.032, 0.008, (fx + 0.002, 0.0, Z0 + 0.19), rot=(0, math.radians(90), 0), verts=24)
+    # alt etek, bojiler, küçük ray tekerleri
+    box(p, seam, (L - 0.14, W - 0.08, 0.05), (0, 0, Z0 - 0.005), bevel=0.01)
+    for x in (-0.42, 0.42):
+        box(p, seam, (0.3, W - 0.04, 0.07), (x, 0, 0.18), bevel=0.012)
+    wheels(p, [-0.5, -0.34, 0.34, 0.5], W - 0.02, r=0.065, z=0.175, arch=False)
+    # pantograf (M1 havai hattan beslenir)
+    box(p, seam, (0.28, 0.2, 0.03), (0.08, 0, Z0 + H + 0.015), bevel=0.01)
+    for a in (35, -35):
+        box(p, hub, (0.2, 0.016, 0.016), (0.08, 0, Z0 + H + 0.08), bevel=0.004, rot=(0, math.radians(a), 0))
+    box(p, hub, (0.04, 0.24, 0.014), (0.08, 0, Z0 + H + 0.14), bevel=0.004)
+    # arka: vagon körüğü
+    box(p, seam, (0.05, W - 0.08, H - 0.1), (-L / 2 - 0.02, 0, Z0 + H / 2), bevel=0.015)
 
 def tree(p):
     trunk = mat('Govde Kahve', '#6b4527', 0.9)
@@ -319,7 +356,7 @@ def cap(p):
     cyl(p, gold, 0.035, 0.03, (0, -0.53, 0.27), verts=16, bevel=0.008)
     cyl(p, gold, 0.03, 0.14, (0, -0.53, 0.19), r2=0.05, verts=20, bevel=0.005)
 
-PIECES = [('bus', lambda p: vehicle(p, False)), ('train', lambda p: vehicle(p, True)),
+PIECES = [('bus', bus), ('train', metro),
           ('treeStar', tree), ('coffee', cup), ('star', star), ('cap', cap)]
 
 # ------------------------------------------------------------------ çalıştır
@@ -353,6 +390,14 @@ def showcase(roots):
         p.location = (i * 1.55 - 3.875, 0, 0)
         if i < 2:
             p.rotation_euler.z = math.radians(-35)
+        if '--araclar' in ARGS:  # yalnız otobüs ve metro, yakın plan
+            if i >= 2:
+                p.hide_render = True
+                for c in p.children_recursive:
+                    c.hide_render = True
+            else:
+                p.location = (i * 1.7 - 0.85, 0, 0)
+                p.rotation_euler.z = math.radians(-32)
     floor = mat('Zemin', '#0b1330', 0.35, 0.0)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0))
     bpy.context.object.data.materials.append(floor)
@@ -377,6 +422,10 @@ def showcase(roots):
     cam.data.lens = 38
     cam.location = (0.0, -10.5, 4.6)
     target = Vector((0, 0, 0.5))
+    if '--araclar' in ARGS:
+        cam.data.lens = 50
+        cam.location = (0.4, -4.6, 1.9)
+        target = Vector((0.1, 0, 0.42))
     cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam
     try:
@@ -386,7 +435,7 @@ def showcase(roots):
     sc.render.resolution_x, sc.render.resolution_y = 1800, 760
     sc.view_settings.view_transform = 'AgX'
     os.makedirs(PREVIEW, exist_ok=True)
-    sc.render.filepath = os.path.join(PREVIEW, 'piyonlar.png')
+    sc.render.filepath = os.path.join(PREVIEW, 'araclar.png' if '--araclar' in ARGS else 'piyonlar.png')
     bpy.ops.render.render(write_still=True)
     print('RENDER', sc.render.filepath)
 
