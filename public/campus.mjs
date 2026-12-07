@@ -1458,14 +1458,15 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   let pinch = null;
   const pinchInfo = () => {
     const [a, b] = [...touches.values()];
-    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, y: (a.y + b.y) / 2 };
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, y: (a.y + b.y) / 2, a: Math.atan2(b.y - a.y, b.x - a.x) };
   };
   canvas.addEventListener('pointerdown', (e) => {
     if (mode !== 'game') return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touches.size === 2) { const p = pinchInfo(); pinch = { d0: p.d, y0: p.y, zoom0: zoom, pitch0: pitchAdj }; drag = null; return; }
+    if (touches.size === 2) { const p = pinchInfo(); pinch = { d0: p.d, y0: p.y, a0: p.a, zoom0: zoom, pitch0: pitchAdj, yaw0: yaw }; drag = null; return; }
+    // telefonda tek parmak harita gibi kaydırır; döndürme/eğme iki parmakla
     drag = { x: e.clientX, y: e.clientY, moved: false, yaw0: yaw, pitch0: pitchAdj, pan0: pan.clone(),
-      panning: e.button === 2 || e.shiftKey };
+      panning: e.button === 2 || e.shiftKey || (e.pointerType === 'touch' && camMode === 'overview') };
   });
   canvas.addEventListener('contextmenu', (e) => { if (mode === 'game') e.preventDefault(); });
   canvas.addEventListener('wheel', (e) => {
@@ -1479,10 +1480,13 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   canvas.addEventListener('pointermove', (e) => {
     if (mode !== 'game') return;
     if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && touches.size >= 2) { // iki parmak: aç-kapa yakınlaştırır, birlikte kaydırma eğer
+    if (pinch && touches.size >= 2) { // iki parmak: aç-kapa yakınlaştırır, çevirme döndürür, birlikte yukarı/aşağı eğer
       const p = pinchInfo();
+      let da = p.a - pinch.a0;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
       zoom = clamp(pinch.zoom0 * pinch.d0 / p.d, 0.2, 2.6);
-      pitchAdj = clamp(pinch.pitch0 + (p.y - pinch.y0) * 0.005, -0.85, 0.62);
+      yaw = pinch.yaw0 - da;
+      pitchAdj = clamp(pinch.pitch0 + (p.y - pinch.y0) * 0.006, -0.85, 0.62);
       return;
     }
     if (drag && (e.buttons || e.pointerType === 'touch')) {
@@ -1491,7 +1495,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
       if (!drag.moved) return;
       if (drag.panning) {
         if (camMode !== 'overview') setCamMode('overview');
-        const k = 0.045 * zoom, c = Math.cos(yaw), sn = Math.sin(yaw);
+        const k = (e.pointerType === 'touch' ? 0.07 : 0.045) * zoom, c = Math.cos(yaw), sn = Math.sin(yaw);
         pan.copy(drag.pan0).add(V(-dx * k * c - dy * k * sn, 0, dx * k * sn - dy * k * c));
         pan.x = clamp(pan.x, -45, 45); pan.z = clamp(pan.z, -45, 45);
       } else {
@@ -1613,7 +1617,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     clock += dt;
     resize();
     desiredCamera(dt);
-    const k = snapCam || reduced ? 1 : 1 - Math.exp(-dt * 3.2);
+    // piyon izlerken kamera yürüyen piyona yetişsin (genel planda yumuşak kalsın)
+    const k = snapCam || reduced ? 1 : 1 - Math.exp(-dt * (camMode === 'follow' || cursor != null ? 9 : 3.2));
     snapCam = false;
     camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
     camera.position.copy(camPos); camera.lookAt(camLook);
