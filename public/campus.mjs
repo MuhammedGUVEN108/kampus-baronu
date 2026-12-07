@@ -1203,8 +1203,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
           e.from = e.piece.position.clone();
           e.to = slotPos(i, slot);
           e.t0 = clock;
-          e.dur = reduced || document.hidden ? 0 : steps === 1 ? 0.17 : steps === 0 ? 0.3 : 0.75;
-          e.arc = steps === 1 ? 0.55 : steps === 0 ? 0.2 : 3.2;
+          e.dur = reduced || document.hidden ? 0 : steps === 1 ? 0.3 : steps === 0 ? 0.3 : 0.95;
+          e.arc = steps === 1 ? 0.7 : steps === 0 ? 0.2 : 3.2;
           if (steps) { focusId = p.id; focusUntil = clock + 1.6; }
           if (mode === 'game' && e.idx === 39 && i === 0 && steps === 1) effect('go');
           e.idx = i; e.slot = slot;

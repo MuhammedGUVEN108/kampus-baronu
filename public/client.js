@@ -428,7 +428,7 @@
       if (direct) {
         w.classList.add('glide');
         S.shown[p.id] = p.pos; layoutPawns();
-        await wait(fast() ? 0 : 720);
+        await wait(fast() ? 0 : 950);
         w.classList.remove('glide');
       } else {
         for (let k = 1; k <= steps; k++) {
@@ -436,7 +436,7 @@
           S.shown[p.id] = i;
           placePawn(p, i, 0);
           w.body.classList.remove('hop'); void w.body.offsetWidth; w.body.classList.add('hop');
-          await wait(175);
+          await wait(310); // kare başına; kampüs ve CSS zıplaması da buna göre
         }
       }
       const cell = $(`#board .cell[data-i="${p.pos}"]`);
