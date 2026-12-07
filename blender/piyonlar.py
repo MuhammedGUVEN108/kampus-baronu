@@ -1,0 +1,406 @@
+"""Kampüs Baronu — 6 piyonun Blender modeli.
+
+Çalıştır:  blender --background --factory-startup --python blender/piyonlar.py -- [--render]
+Çıktı:     public/models/piyon-<anahtar>.glb  (+ --render ile blender/onizleme/piyonlar.png)
+
+Ölçek three.js tarafıyla aynı: taban yarıçapı 0.5, yukarı yön Y (glTF dönüşümü).
+Taban diskinin malzemesi "Oyuncu" adını taşır; oyun bunu oyuncu rengine boyar.
+"""
+import bpy, bmesh, math, os, sys
+from mathutils import Vector
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+OUT = os.path.join(ROOT, 'public', 'models')
+PREVIEW = os.path.join(ROOT, 'blender', 'onizleme')
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+
+# ------------------------------------------------------------------ yardımcılar
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+_mats = {}
+def mat(name, color, rough=0.5, metal=0.0, emit=None, strength=1.0):
+    if name in _mats:
+        return _mats[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    c = tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    c = tuple((x / 12.92) if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)  # sRGB -> doğrusal
+    b.inputs['Base Color'].default_value = (*c, 1)
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Metallic'].default_value = metal
+    if emit:
+        e = tuple(int(emit[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        b.inputs['Emission Color'].default_value = (*e, 1)
+        b.inputs['Emission Strength'].default_value = strength
+    _mats[name] = m
+    return m
+
+def finish(obj, m, parent, bevel=0.0, seg=2, smooth=True, angle=40):
+    obj.data.materials.append(m)
+    if bevel:
+        mod = obj.modifiers.new('bevel', 'BEVEL')
+        mod.width = bevel
+        mod.segments = seg
+        mod.limit_method = 'ANGLE'
+        mod.harden_normals = False
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    if smooth:
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(angle))
+    obj.select_set(False)
+    obj.parent = parent
+    return obj
+
+def box(parent, m, size, loc, bevel=0.02, rot=(0, 0, 0), seg=2):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+    o = bpy.context.object
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    return finish(o, m, parent, bevel, seg)
+
+def cyl(parent, m, r, depth, loc, rot=(0, 0, 0), verts=32, bevel=0.0, r2=None, seg=2):
+    if r2 is None:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot)
+    else:
+        bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r2, depth=depth, location=loc, rotation=rot)
+    return finish(bpy.context.object, m, parent, bevel, seg)
+
+def sphere(parent, m, r, loc, seg=12):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=seg // 2, radius=r, location=loc)
+    return finish(bpy.context.object, m, parent, smooth=True, angle=180)
+
+def text(parent, m, body, size, loc, rot, depth=0.006):
+    cu = bpy.data.curves.new('yazi', 'FONT')
+    cu.body = body
+    cu.size = size
+    cu.extrude = depth
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    o = bpy.data.objects.new('yazi', cu)
+    bpy.context.collection.objects.link(o)
+    o.location, o.rotation_euler = loc, rot
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    o.select_set(False)
+    o.data.materials.append(m)
+    o.parent = parent
+    return o
+
+def star_mesh(name, r_out, r_in, depth, points=5):
+    """Ortası kabarık, köşeli klasik 3B yıldız (XZ düzleminde, ön yüz -Y)."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    rim = []
+    for i in range(points * 2):
+        a = math.pi / 2 + i * math.pi / points
+        r = r_out if i % 2 == 0 else r_in
+        rim.append(bm.verts.new((math.cos(a) * r, 0, math.sin(a) * r)))
+    front = bm.verts.new((0, -depth, 0))
+    back = bm.verts.new((0, depth, 0))
+    n = len(rim)
+    for i in range(n):
+        bm.faces.new((rim[i], rim[(i + 1) % n], front))
+        bm.faces.new((rim[(i + 1) % n], rim[i], back))
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+def root(key):
+    e = bpy.data.objects.new('piyon-' + key, None)
+    bpy.context.collection.objects.link(e)
+    return e
+
+# ------------------------------------------------------------------ ortak taban
+def base(p):
+    player = mat('Oyuncu', '#ffffff', 0.32, 0.0)
+    trim = mat('Altin', '#f2c14e', 0.3, 0.85)
+    cyl(p, player, 0.5, 0.09, (0, 0, 0.045), verts=48, bevel=0.025, seg=3)
+    cyl(p, trim, 0.455, 0.012, (0, 0, 0.096), verts=48)
+    cyl(p, player, 0.43, 0.02, (0, 0, 0.1), verts=48, bevel=0.008)
+
+# ------------------------------------------------------------------ piyonlar
+def vehicle(p, metro):
+    """three.js'te araç +X yönüne bakar; Blender'da da +X öne."""
+    L = 1.32 if metro else 1.2
+    H, W, Z0 = 0.5, 0.46, 0.21          # gövde yüksekliği, genişliği, taban yüksekliği
+    body = mat('Metro Govde' if metro else 'Otobus Govde', '#c9d3d9' if metro else '#2f86c8', 0.3, 0.35 if metro else 0.1)
+    stripe = mat('Metro Serit' if metro else 'Otobus Serit', '#1f5fae' if metro else '#f4f6f8', 0.35)
+    roof = mat('Tavan', '#eef1f3', 0.4)
+    glass = mat('Cam', '#14212c', 0.08, 0.2)
+    door = mat('Kapi Cami', '#2b4a5e', 0.1, 0.2)
+    rubber = mat('Lastik', '#1d1f22', 0.85)
+    hub = mat('Jant', '#b8c2c8', 0.25, 0.9)
+    dark = mat('Koyu', '#2a2f35', 0.6)
+    light = mat('Far', '#fff6d8', 0.2, emit='#ffe9a8', strength=4)
+    tail = mat('Stop', '#ff3b3b', 0.3, emit='#ff2020', strength=2.5)
+    led = mat('Tabela', '#ff9d2e', 0.3, emit='#ffa640', strength=6)
+
+    cz = Z0 + H / 2
+    box(p, body, (L, W, H), (0, 0, cz), bevel=0.07 if not metro else 0.11, seg=3)
+    # pencere bandı: gövdeden hafif taşan koyu cam, üstüne gövde renginde dikmeler
+    band_h = 0.17
+    bz = Z0 + H - 0.13
+    box(p, glass, (L - 0.22, W + 0.012, band_h), (-0.03, 0, bz), bevel=0.02)
+    n = 5 if metro else 4
+    for i in range(n + 1):
+        x = -L / 2 + 0.08 + i * (L - 0.22) / n
+        box(p, body, (0.035, W + 0.02, band_h + 0.01), (x, 0, bz), bevel=0.008)
+    # ön cam (eğimli otobüste büyük, metroda burunlu)
+    box(p, glass, (0.03, W - 0.07, 0.24), (L / 2 - 0.005, 0, Z0 + H - 0.17), bevel=0.012,
+        rot=(0, math.radians(-8 if not metro else -14), 0))
+    # alt şerit
+    box(p, stripe, (L + 0.006, W + 0.008, 0.06), (0, 0, Z0 + 0.12), bevel=0.01)
+    if metro:
+        box(p, stripe, (L + 0.006, W + 0.008, 0.025), (0, 0, Z0 + 0.2), bevel=0.006)
+    # kapılar (sağ yan, -Y)
+    for x in ([-0.32, 0.22] if not metro else [-0.38, 0.0, 0.38]):
+        dh = H - 0.1
+        box(p, door, (0.14, 0.012, dh), (x, -W / 2 - 0.004, Z0 + 0.04 + dh / 2), bevel=0.006)
+        box(p, dark, (0.006, 0.016, dh), (x, -W / 2 - 0.007, Z0 + 0.04 + dh / 2), bevel=0)
+    # tabela
+    box(p, dark, (0.02, 0.3, 0.075), (L / 2 + 0.006, 0, Z0 + H - 0.04), bevel=0.006)
+    text(p, led, 'M1A' if metro else '41AT', 0.06, (L / 2 + 0.018, 0, Z0 + H - 0.04),
+         (math.radians(90), 0, math.radians(90)), depth=0.002)
+    # farlar, stoplar
+    for s in (-1, 1):
+        box(p, light, (0.02, 0.07, 0.035), (L / 2 + 0.004, s * 0.16, Z0 + 0.09), bevel=0.008)
+        box(p, tail, (0.02, 0.05, 0.06), (-L / 2 - 0.004, s * 0.17, Z0 + 0.13), bevel=0.008)
+    # tekerlekler
+    wx = [-L * 0.32, L * 0.32]
+    for x in wx:
+        for s in (-1, 1):
+            cyl(p, rubber, 0.1, 0.07, (x, s * (W / 2 - 0.02), 0.21), rot=(math.radians(90), 0, 0), verts=20, bevel=0.02)
+            cyl(p, hub, 0.055, 0.075, (x, s * (W / 2 - 0.02), 0.21), rot=(math.radians(90), 0, 0), verts=16, bevel=0.01)
+        box(p, dark, (0.26, W + 0.004, 0.06), (x, 0, 0.21 + 0.09), bevel=0.02)  # çamurluk kemeri
+    if metro:
+        # pantograf
+        box(p, dark, (0.3, 0.2, 0.03), (0.05, 0, Z0 + H + 0.015), bevel=0.01)
+        for a in (35, -35):
+            box(p, hub, (0.2, 0.018, 0.018), (0.05, 0, Z0 + H + 0.08), bevel=0.004, rot=(0, math.radians(a), 0))
+        box(p, hub, (0.04, 0.24, 0.015), (0.05, 0, Z0 + H + 0.14), bevel=0.004)
+        # vagon birleşimi arka körük
+        box(p, dark, (0.06, W - 0.06, H - 0.08), (-L / 2 - 0.02, 0, cz), bevel=0.015)
+    else:
+        box(p, roof, (0.36, 0.3, 0.07), (-0.12, 0, Z0 + H + 0.03), bevel=0.025)  # klima
+        for s in (-1, 1):  # aynalar
+            box(p, dark, (0.02, 0.06, 0.09), (L / 2 + 0.03, s * (W / 2 + 0.05), Z0 + H - 0.12), bevel=0.008)
+
+def tree(p):
+    trunk = mat('Govde Kahve', '#6b4527', 0.9)
+    greens = [mat('Yesil %d' % i, c, 0.75) for i, c in enumerate(['#1f5c45', '#26704f', '#2f8459', '#3a9764'])]
+    gold = mat('Altin', '#f2c14e', 0.3, 0.85)
+    baubles = [mat('Top %d' % i, c, 0.18, 0.4) for i, c in enumerate(['#e63946', '#3ee6ff', '#ffc83d', '#ff4f9a'])]
+    cyl(p, trunk, 0.06, 0.25, (0, 0, 0.22), verts=16, r2=0.05, bevel=0.01)
+    tiers = [(0.4, 0.34, 0.24), (0.33, 0.33, 0.44), (0.26, 0.3, 0.63), (0.18, 0.28, 0.8)]
+    for k, (r, h, z) in enumerate(tiers):
+        o = cyl(p, greens[k], r, h, (0, 0, z + h / 2), verts=14, r2=0.02, bevel=0.012)
+        o.rotation_euler.z = k * 0.4
+        # tomurcuk gibi kenar kıvrımı: alt kenarı dalgalandır
+        me = o.data
+        for v in me.vertices:
+            if v.co.z < -h / 2 + 0.01:
+                a = math.atan2(v.co.y, v.co.x)
+                v.co.z -= 0.025 * (1 + math.sin(a * 7)) / 2
+    # yaldızlı sarmal girland
+    cu = bpy.data.curves.new('girland', 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = 0.012
+    cu.bevel_resolution = 1
+    sp = cu.splines.new('POLY')
+    pts = []
+    steps = 90
+    for i in range(steps):
+        t = i / (steps - 1)
+        z = 0.3 + t * 0.7
+        env = max([tr * (1 - (z - tz) / th) for tr, th, tz in tiers if tz <= z <= tz + th] or [0.05])
+        r = env * 0.9 + 0.012
+        a = t * math.pi * 2 * 2.6
+        pts.append((math.cos(a) * r, math.sin(a) * r, z))
+    sp.points.add(len(pts) - 1)
+    for pt, co in zip(sp.points, pts):
+        pt.co = (*co, 1)
+    g = bpy.data.objects.new('girland', cu)
+    bpy.context.collection.objects.link(g)
+    bpy.context.view_layer.objects.active = g
+    g.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    g.select_set(False)
+    g.data.materials.append(gold)
+    g.parent = p
+    # süs topları
+    import random
+    rnd = random.Random(7)
+    for k, (r, h, z) in enumerate(tiers):
+        for i in range(5):
+            a = i * 2 * math.pi / 5 + k * 0.7 + rnd.uniform(-0.2, 0.2)
+            rr = r * 0.82
+            sphere(p, baubles[(i + k) % 4], 0.037, (math.cos(a) * rr, math.sin(a) * rr, z + 0.03))
+    # tepede yıldız
+    s = star_mesh('yildiz', 0.14, 0.06, 0.045)
+    s.location = (0, 0, 1.18)
+    finish(s, gold, p, smooth=False)
+
+def cup(p):
+    paper = mat('Karton', '#f1ebe0', 0.7)
+    sleeve = mat('Kilif', '#b98a55', 0.85)
+    lid = mat('Kapak', '#f7f5f0', 0.35)
+    brand = mat('Logo', '#1d1a17', 0.5)
+    hole = mat('Koyu', '#2a2f35', 0.6)
+    cyl(p, paper, 0.22, 0.82, (0, 0, 0.11 + 0.41), r2=0.3, verts=40, bevel=0.01)
+    cyl(p, sleeve, 0.262, 0.34, (0, 0, 0.11 + 0.42), r2=0.288, verts=40, bevel=0.008)
+    # kapak: kalın halka + kubbemsi üst + içme ağzı
+    cyl(p, lid, 0.318, 0.06, (0, 0, 0.95), verts=40, bevel=0.02)
+    cyl(p, lid, 0.29, 0.06, (0, 0, 1.0), r2=0.24, verts=40, bevel=0.015)
+    box(p, hole, (0.1, 0.03, 0.02), (0, -0.19, 1.03), bevel=0.01)
+    # kılıf üstünde marka (önde, -Y)
+    text(p, brand, '21co', 0.15, (0, -0.282, 0.52), (math.radians(90), 0, 0), depth=0.01)
+    # buhar: üç yumuşak kıvrım
+    steam = mat('Buhar', '#ffffff', 0.9)
+    for i, (x, h) in enumerate([(-0.07, 0.22), (0.05, 0.28), (0.13, 0.18)]):
+        cu = bpy.data.curves.new('buhar', 'CURVE')
+        cu.dimensions = '3D'
+        cu.bevel_depth = 0.014
+        cu.bevel_resolution = 1
+        sp = cu.splines.new('POLY')
+        pts = [(x + 0.035 * math.sin(t * 6 + i), 0.02 * i, 1.08 + t * h) for t in [j / 14 for j in range(15)]]
+        sp.points.add(len(pts) - 1)
+        for pt, co in zip(sp.points, pts):
+            pt.co = (*co, 1)
+        o = bpy.data.objects.new('buhar', cu)
+        bpy.context.collection.objects.link(o)
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.convert(target='MESH')
+        o.select_set(False)
+        o.data.materials.append(steam)
+        o.parent = p
+
+def star(p):
+    gold = mat('Altin', '#f2c14e', 0.3, 0.85)
+    dark = mat('Koyu', '#2a2f35', 0.6)
+    cyl(p, gold, 0.1, 0.06, (0, 0, 0.14), verts=32, bevel=0.015)
+    cyl(p, gold, 0.035, 0.56, (0, 0, 0.39), verts=20, bevel=0.008)
+    s = star_mesh('yildiz', 0.46, 0.2, 0.13)
+    s.location = (0, 0, 0.84)
+    finish(s, gold, p, smooth=False)
+
+def cap(p):
+    navy = mat('Kep', '#1c2747', 0.55)
+    gold = mat('Altin', '#f2c14e', 0.3, 0.85)
+    cyl(p, navy, 0.25, 0.3, (0, 0, 0.11 + 0.15), r2=0.27, verts=48, bevel=0.02)
+    board = box(p, navy, (0.78, 0.78, 0.045), (0, 0, 0.45), bevel=0.012,
+                rot=(math.radians(8), 0, math.radians(45)))
+    cyl(p, gold, 0.04, 0.03, (0, 0, 0.49), verts=20, bevel=0.01)
+    # püskül ipi: düğmeden köşeye, sonra aşağı
+    corner = Vector((0.0, -0.52, 0.42))
+    cu = bpy.data.curves.new('ip', 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = 0.012
+    cu.bevel_resolution = 2
+    sp = cu.splines.new('POLY')
+    pts = [(0, 0, 0.5), (0, -0.26, 0.48), (0, -0.48, 0.45), (0, -0.53, 0.38), (0, -0.53, 0.28)]
+    sp.points.add(len(pts) - 1)
+    for pt, co in zip(sp.points, pts):
+        pt.co = (*co, 1)
+    o = bpy.data.objects.new('ip', cu)
+    bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    o.select_set(False)
+    o.data.materials.append(gold)
+    o.parent = p
+    cyl(p, gold, 0.035, 0.03, (0, -0.53, 0.27), verts=16, bevel=0.008)
+    cyl(p, gold, 0.03, 0.14, (0, -0.53, 0.19), r2=0.05, verts=20, bevel=0.005)
+
+PIECES = [('bus', lambda p: vehicle(p, False)), ('train', lambda p: vehicle(p, True)),
+          ('treeStar', tree), ('coffee', cup), ('star', star), ('cap', cap)]
+
+# ------------------------------------------------------------------ çalıştır
+def export(p, key):
+    bpy.ops.object.select_all(action='DESELECT')
+    p.select_set(True)
+    for c in p.children_recursive:
+        c.select_set(True)
+    path = os.path.join(OUT, 'piyon-%s.glb' % key)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True,
+                              export_apply=True, export_yup=True)
+    tris = 0
+    dg = bpy.context.evaluated_depsgraph_get()
+    for c in p.children_recursive:
+        if c.type == 'MESH':
+            ev = c.evaluated_get(dg)
+            tris += sum(len(poly.vertices) - 2 for poly in ev.data.polygons)
+    print('DISA AKTARILDI %-9s %6d ucgen %7.1f KB' % (key, tris, os.path.getsize(path) / 1024))
+
+def showcase(roots):
+    sc = bpy.context.scene
+    colors = ['#e6194b', '#2fa84f', '#3b6fe0', '#f58231', '#8e3ccb', '#17b5c9']
+    # her piyona ayrı oyuncu rengi: Oyuncu malzemesini kopyala
+    for i, p in enumerate(roots):
+        tint = mat('Oyuncu %d' % i, colors[i], 0.32)
+        for c in p.children_recursive:
+            if c.type == 'MESH':
+                for j, slot in enumerate(c.material_slots):
+                    if slot.material and slot.material.name == 'Oyuncu':
+                        c.material_slots[j].material = tint
+        p.location = (i * 1.55 - 3.875, 0, 0)
+        if i < 2:
+            p.rotation_euler.z = math.radians(-35)
+    floor = mat('Zemin', '#0b1330', 0.35, 0.0)
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0))
+    bpy.context.object.data.materials.append(floor)
+    w = bpy.data.worlds.new('dunya')
+    w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.004, 0.007, 0.02, 1)
+    sc.world = w
+    def lamp(name, kind, energy, color, loc, rot, size=1.0):
+        d = bpy.data.lights.new(name, kind)
+        d.energy = energy
+        d.color = color
+        if kind == 'AREA':
+            d.size = size
+        o = bpy.data.objects.new(name, d)
+        sc.collection.objects.link(o)
+        o.location, o.rotation_euler = loc, rot
+    lamp('anahtar', 'AREA', 900, (1, 0.93, 0.82), (-3, -4, 5), (math.radians(50), 0, math.radians(-35)), 4)
+    lamp('camgobegi', 'AREA', 500, (0.25, 0.9, 1), (5, 3, 2.5), (math.radians(70), 0, math.radians(120)), 3)
+    lamp('pembe', 'AREA', 350, (1, 0.31, 0.6), (-5, 4, 2), (math.radians(70), 0, math.radians(-130)), 3)
+    cam = bpy.data.objects.new('kamera', bpy.data.cameras.new('kamera'))
+    sc.collection.objects.link(cam)
+    cam.data.lens = 38
+    cam.location = (0.0, -10.5, 4.6)
+    target = Vector((0, 0, 0.5))
+    cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.camera = cam
+    try:
+        sc.render.engine = 'BLENDER_EEVEE'
+    except TypeError:
+        sc.render.engine = 'BLENDER_EEVEE_NEXT'
+    sc.render.resolution_x, sc.render.resolution_y = 1800, 760
+    sc.view_settings.view_transform = 'AgX'
+    os.makedirs(PREVIEW, exist_ok=True)
+    sc.render.filepath = os.path.join(PREVIEW, 'piyonlar.png')
+    bpy.ops.render.render(write_still=True)
+    print('RENDER', sc.render.filepath)
+
+def main():
+    reset()
+    os.makedirs(OUT, exist_ok=True)
+    roots = []
+    for key, build in PIECES:
+        p = root(key)
+        base(p)
+        build(p)
+        export(p, key)
+        roots.append(p)
+    if '--render' in ARGS:
+        showcase(roots)
+
+main()

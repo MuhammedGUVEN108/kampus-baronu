@@ -20,6 +20,11 @@ const isInt = (n) => Number.isInteger(n);
 class Game {
   constructor(code, opts = {}) {
     this.code = code;
+    this.production = !!opts.production;
+    this.quick = !!opts.quick;
+    this.endsAt = null;
+    this.auction = null;
+    this.standings = null;
     this.rng = opts.rng || Math.random;
     this.phase = 'lobby'; // lobby | playing | ended
     this.players = [];
@@ -52,8 +57,8 @@ class Game {
   player(id) { return this.players.find((p) => p.id === id); }
   cur() { return this.players[this.current]; }
   alive() { return this.players.filter((p) => !p.bankrupt); }
-  addLog(text) {
-    this.log.push({ t: Date.now(), text });
+  addLog(text, effect) {
+    this.log.push({ t: Date.now(), text, ...(effect ? { effect } : {}) });
     if (this.log.length > 80) this.log.splice(0, this.log.length - 80);
   }
   addChat(pid, text) {
@@ -88,12 +93,24 @@ class Game {
     while (this.players.some((p) => p.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) name = `${base} ${k++}`;
     const color = COLORS.find((c) => !this.players.some((p) => p.color === c));
     const p = { id, name, color, money: START_MONEY, pos: 0, inJail: false, jailTurns: 0, jailCards: 0, skipTurns: 0, bankrupt: false, connected: true, creditor: null };
+    p.pawn = COLORS.map((_, i) => i).find((i) => !this.players.some((other) => this.pawnIndex(other) === i));
     this.players.push(p);
     if (!this.hostId) this.hostId = id;
     this.addLog(`${name} odaya katıldı`);
     this.version++;
     return p;
   }
+  pawnIndex(p) {
+    return p.pawn ?? COLORS.indexOf(p.color);
+  }
+
+  choosePawn(p, index) {
+    if (this.phase !== 'lobby') fail('Piyon yalnızca lobide seçilebilir');
+    if (!isInt(index) || index < 0 || index >= COLORS.length) fail('Geçersiz piyon');
+    if (this.players.some((other) => other !== p && this.pawnIndex(other) === index)) fail('Bu piyon seçilmiş');
+    p.pawn = index;
+  }
+
   removePlayer(id) {
     if (this.phase !== 'lobby') fail('Oyun başladıktan sonra ayrılmak için pes et');
     const p = this.player(id);
@@ -110,7 +127,13 @@ class Game {
     if (!p) fail('Bu odada oyuncu değilsin');
     if (p.bankrupt && type !== 'tradeCancel') fail('İflas ettin, sadece izleyebilirsin');
     data = data && typeof data === 'object' ? data : {};
+    if (this.auction && !['bid', 'tradeReject', 'tradeCancel'].includes(type)) {
+      fail('Önce açık artırmanın bitmesini bekle');
+    }
+    if (this.endsAt && Date.now() >= this.endsAt && this.phase === 'playing') fail('Oyun süresi doldu');
     switch (type) {
+      case 'bid': this.bid(p, data.amount); break;
+      case 'choosePawn': this.choosePawn(p, data.index); break;
       case 'start': this.start(p); break;
       case 'roll': this.roll(p); break;
       case 'buy': this.buy(p); break;
@@ -144,6 +167,7 @@ class Game {
     this.current = 0;
     this.turn = newTurn();
     this.turnNo = 1;
+    if (this.quick) this.endsAt = Date.now() + 25 * 60_000;
     this.addLog(`Oyun başladı! İlk sıra: ${this.cur().name}`);
   }
 
@@ -258,7 +282,7 @@ class Game {
         if (pr.owner === p.id) return;
         if (pr.mortgaged) { this.addLog(`${sq.name} ipotekli, kira yok`); return; }
         const owner = this.player(pr.owner);
-        this.pay(p, owner, this.rentFor(sq.i), `${sq.name} kirası`);
+        this.pay(p, owner, this.rentFor(sq.i), `${sq.name} kirası`, sq.i);
         return;
       }
       case 'tax': this.pay(p, null, sq.amount, sq.name); return;
@@ -282,12 +306,13 @@ class Game {
     return 0;
   }
 
-  pay(from, to, amount, reason) {
+  pay(from, to, amount, reason, rentTile) {
     amount = Math.max(0, Math.round(amount));
     from.money -= amount;
     if (to) to.money += amount;
     if (from.money < 0) from.creditor = to ? to.id : null;
-    this.addLog(`${from.name} → ${to ? to.name : 'Banka'}: ${amount} YL (${reason})`);
+    this.addLog(`${from.name} → ${to ? to.name : 'Banka'}: ${amount} YL (${reason})`,
+      rentTile != null && amount > 0 ? { kind: 'rent', i: rentTile } : null);
   }
 
   drawCard(p, deck) {
@@ -355,7 +380,7 @@ class Game {
     p.money -= sq.price;
     this.props[i].owner = p.id;
     this.turn.pendingBuy = null;
-    this.addLog(`${p.name}, ${sq.name} aldı (${sq.price} YL)`);
+    this.addLog(`${p.name}, ${sq.name} aldı (${sq.price} YL)`, { kind: 'purchase', i });
   }
   decline(p) {
     this.requireTurn(p);
@@ -363,6 +388,76 @@ class Game {
     if (i == null) fail('Satın alınacak bir yer yok');
     this.turn.pendingBuy = null;
     this.addLog(`${p.name}, ${B.BOARD[i].name} almadı`);
+    if (this.production) {
+      this.auction = { i, amount: 0, bidder: null, endsAt: Date.now() + 20_000 };
+      this.addLog(`${B.BOARD[i].name} açık artırmaya çıktı`);
+    }
+  }
+
+  bid(p, amount) {
+    const a = this.auction;
+    if (!a || Date.now() >= a.endsAt) fail('Açık artırma sona erdi');
+    if (!Number.isSafeInteger(amount) || amount < a.amount + 10) fail('Teklifi en az 10 YL artır');
+    if (amount > p.money) fail('Paran yetmiyor');
+    a.amount = amount;
+    a.bidder = p.id;
+    a.endsAt = Math.max(a.endsAt, Date.now() + 5_000);
+  }
+
+  settleAuction() {
+    const a = this.auction;
+    if (!a) return;
+    const buyer = this.player(a.bidder);
+    if (buyer && !buyer.bankrupt && buyer.money >= a.amount) {
+      buyer.money -= a.amount;
+      this.props[a.i].owner = buyer.id;
+      this.addLog(`${buyer.name}, ${B.BOARD[a.i].name} açık artırmasını ${a.amount} YL ile kazandı`, { kind: 'auction', i: a.i });
+    } else {
+      this.addLog(`${B.BOARD[a.i].name} açık artırmada satılmadı`);
+    }
+    this.auction = null;
+    this.version++;
+  }
+
+  finishQuickGame() {
+    this.settleAuction();
+    this.standings = this.alive().map((p) => {
+      let total = p.money;
+      for (const [i, prop] of Object.entries(this.props)) {
+        if (prop.owner !== p.id) continue;
+        const square = B.BOARD[i];
+        total += prop.mortgaged ? Math.floor(square.price / 2) : square.price;
+        if (prop.houses) total += prop.houses * Math.floor(B.GROUPS[square.group].houseCost / 2);
+      }
+      return { id: p.id, total };
+    }).sort((a, b) => b.total - a.total);
+    this.phase = 'ended';
+    this.winner = this.standings[0]?.total === this.standings[1]?.total ? null : this.standings[0]?.id || null;
+    this.addLog('Hızlı masa tamamlandı');
+    this.version++;
+  }
+
+  playAutomaticTurn() {
+    const p = this.cur();
+    if (this.auction) return;
+    for (let step = 0; step < 80 && this.cur() === p && !this.auction && this.phase === 'playing'; step++) {
+      const { pendingBuy, hasRolled } = this.turn;
+      if (p.money < 0) {
+        const owned = Object.keys(this.props).map(Number).filter((i) => this.props[i].owner === p.id);
+        const building = owned.find((i) => this.props[i].houses > 0 &&
+          this.groupOf(i).every((j) => this.props[j].houses <= this.props[i].houses));
+        const mortgage = owned.find((i) => !this.props[i].mortgaged && !this.groupHasHouses(i));
+        if (building !== undefined) this.act(p.id, 'sellHouse', { i: building });
+        else if (mortgage !== undefined) this.act(p.id, 'mortgage', { i: mortgage });
+        else this.act(p.id, 'bankrupt');
+      } else if (pendingBuy != null) {
+        if (p.money - B.BOARD[pendingBuy].price >= 300) this.act(p.id, 'buy');
+        else this.act(p.id, 'decline');
+      } else if (hasRolled) {
+        this.act(p.id, 'endTurn');
+        return;
+      } else this.act(p.id, 'roll');
+    }
   }
 
   // ---------- disiplin (hapis) ----------
@@ -638,7 +733,7 @@ class Game {
       phase: this.phase,
       hostId: this.hostId,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, color: p.color, money: p.money, pos: p.pos, inJail: p.inJail,
+        id: p.id, name: p.name, color: p.color, pawn: this.pawnIndex(p), money: p.money, pos: p.pos, inJail: p.inJail,
         jailTurns: p.jailTurns, jailCards: p.jailCards, skipTurns: p.skipTurns || 0, bankrupt: p.bankrupt, connected: p.connected,
       })),
       props: this.props,
@@ -649,6 +744,11 @@ class Game {
       chat: this.chat,
       trades: this.trades,
       winner: this.winner,
+      auction: this.auction,
+      quick: this.quick,
+      endsAt: this.endsAt,
+      turnDeadline: this.turnDeadline || null,
+      standings: this.standings,
       lastCard: this.lastCard,
       test: !!this.test,
       forcedDice: this.test ? this.forcedDice || null : null,

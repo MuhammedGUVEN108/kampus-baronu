@@ -16,7 +16,8 @@
   },
   "license": "MIT",
   "dependencies": {
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "three": "0.187.0"
   },
   "overrides": {
     "ws": "^8.23.1"

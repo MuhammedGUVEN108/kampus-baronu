@@ -9,6 +9,14 @@ const B = require('./board');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, '..', 'public');
+const THREE_BUILD = path.dirname(require.resolve('three'));
+const THREE_FILES = new Map([
+  ['/vendor/three.module.js', path.join(THREE_BUILD, 'three.module.js')],
+  ['/vendor/three.core.js', path.join(THREE_BUILD, 'three.core.js')],
+  // Blender'dan gelen .glb piyonları için yükleyici ve bağımlılıkları
+  ...['loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js'].map((f) =>
+    ['/vendor/addons/' + f, path.join(THREE_BUILD, '..', 'examples', 'jsm', f)]),
+]);
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
 const IDLE_ROOM_MS = 20 * 60 * 1000;   // kimsenin bağlı olmadığı oda bu süre sonra silinir
 const HOST_HANDOFF_MS = 60 * 1000;     // kurucu bu kadar süre kopuk kalırsa yetki devredilir
@@ -18,15 +26,23 @@ const TEST_MODE = process.env.KB_TEST_MODE === '1' || process.argv.includes('--t
 const BOT_NAMES = ['Bora', 'Cemre', 'Deniz', 'Ece', 'Kaan'];
 
 const MIME = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
-  '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+  '.ico': 'image/x-icon', '.glb': 'model/gltf-binary', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
 };
 
+const SAVE_DIR = process.env.KB_SAVE_DIR || (require.main === module && path.join(__dirname, '..', '.rooms'));
 const rooms = new Map(); // code -> { game, tokens: Map<token, playerId>, sockets: Map<playerId, Set<socketId>>, emptySince }
 
 function serveStatic(req, res) {
   const url = new URL(req.url, 'http://x');
+  const dependency = THREE_FILES.get(url.pathname);
+  if (dependency) {
+    return fs.readFile(dependency, (err, data) => {
+      res.writeHead(err ? 404 : 200, { 'content-type': MIME['.js'] });
+      res.end(err ? '' : data);
+    });
+  }
   if (url.pathname === '/health') {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, rooms: rooms.size, players: io.engine.clientsCount }));
@@ -70,7 +86,51 @@ function newCode() {
   throw new GameError('Oda kodu üretilemedi, tekrar dene');
 }
 
+function saveRoom(room) {
+  if (!SAVE_DIR || room.test) return;
+  const file = path.join(SAVE_DIR, room.game.code + '.json');
+  fs.writeFileSync(file + '.tmp', JSON.stringify({
+    schema: 1, game: room.game, tokens: [...room.tokens],
+  }), { mode: 0o600 });
+  fs.renameSync(file + '.tmp', file);
+}
+
+function restoreRooms() {
+  if (!SAVE_DIR) return;
+  fs.mkdirSync(SAVE_DIR, { recursive: true, mode: 0o700 });
+  for (const name of fs.readdirSync(SAVE_DIR)) {
+    if (!/^[A-Z2-9]{5}\.json$/.test(name)) continue;
+    try {
+      const saved = JSON.parse(fs.readFileSync(path.join(SAVE_DIR, name), 'utf8'));
+      if (saved.schema !== 1 || saved.game.code + '.json' !== name) continue;
+      const game = Object.assign(new Game(saved.game.code), saved.game);
+      for (const p of game.players) {
+        p.connected = false;
+        p.disconnectedAt = Date.now();
+      }
+      rooms.set(game.code, {
+        game, tokens: new Map(saved.tokens), sockets: new Map(), emptySince: Date.now(),
+      });
+    } catch (e) {
+      console.error('Masa kaydı okunamadı:', name, e.message);
+    }
+  }
+}
+
+function deleteRoom(code) {
+  if (SAVE_DIR && !rooms.get(code)?.test) {
+    fs.rmSync(path.join(SAVE_DIR, code + '.json'), { force: true });
+  }
+  rooms.delete(code);
+}
+
 function broadcast(room) {
+  const g = room.game;
+  if (g.phase === 'playing' && !room.test && room.clockTurn !== g.turnNo) {
+    room.clockTurn = g.turnNo;
+    g.turnDeadline = Date.now() + 90_000;
+  }
+  saveRoom(room);
   io.to(room.game.code).emit('state', room.game.publicState());
 }
 
@@ -80,6 +140,37 @@ function setConnected(room, pid) {
   const set = room.sockets.get(pid);
   p.connected = !!(set && set.size);
   if (!p.connected) p.disconnectedAt = Date.now();
+}
+
+function maintainRoom(room, now) {
+  const g = room.game;
+  const p = g.cur();
+  const host = g.player(g.hostId);
+  if (host && !host.connected && now - host.disconnectedAt >= HOST_HANDOFF_MS) {
+    const next = g.alive().find((player) => player.connected);
+    if (next) {
+      g.hostId = next.id;
+      g.addLog(`Yeni kurucu: ${next.name}`);
+      g.version++;
+      broadcast(room);
+    }
+  }
+  if (g.phase !== 'playing' || room.test) return;
+  if (!g.alive().some((player) => player.connected) && !g.quick) return;
+  if (g.endsAt && now >= g.endsAt) {
+    g.finishQuickGame();
+  } else if (g.auction) {
+    if (now < g.auction.endsAt) return;
+    g.settleAuction();
+    g.turnDeadline = now + 30_000;
+  } else {
+    const deadline = p.connected ? g.turnDeadline : Math.min(g.turnDeadline, p.disconnectedAt + 30_000);
+    if (now < deadline) return;
+    g.addLog(`${p.name} için otomatik tur`);
+    g.playAutomaticTurn();
+    g.turnDeadline = now + 90_000;
+  }
+  broadcast(room);
 }
 
 function attach(socket, room, pid) {
@@ -92,6 +183,10 @@ function attach(socket, room, pid) {
   room.sockets.get(pid).add(socket.id);
   room.emptySince = null;
   setConnected(room, pid);
+  const host = room.game.player(room.game.hostId);
+  if (host && !host.connected && Date.now() - host.disconnectedAt >= HOST_HANDOFF_MS) {
+    room.game.hostId = pid;
+  }
 }
 
 function detach(socket) {
@@ -115,7 +210,7 @@ function detach(socket) {
         g.hostId = next.id;
         g.addLog(`Oda kurucusu bağlantıyı kaybetti; yeni kurucu ${next.name}`);
         g.version++;
-        broadcast(room);
+        try { broadcast(room); } catch (e) { console.error(e); }
       }
     }, HOST_HANDOFF_MS).unref();
   }
@@ -183,14 +278,14 @@ io.on('connection', (socket) => {
     broadcast(room);
   }));
 
-  socket.on('create', handler(socket, function (s, { name, token }) {
+  socket.on('create', handler(socket, function (s, { name, token, quick }) {
     if (!validToken(token)) throw new GameError('Geçersiz oturum');
     if (rooms.size >= MAX_ROOMS) throw new GameError('Sunucu şu an dolu, biraz sonra dene');
     const code = newCode();
-    const room = { game: new Game(code), tokens: new Map(), sockets: new Map(), emptySince: null };
-    rooms.set(code, room);
+    const room = { game: new Game(code, { production: true, quick: quick === true }), tokens: new Map(), sockets: new Map(), emptySince: null };
     const pid = crypto.randomUUID();
     room.game.addPlayer(pid, name);
+    rooms.set(code, room);
     room.tokens.set(token, pid);
     attach(s, room, pid);
     broadcast(room);
@@ -224,7 +319,7 @@ io.on('connection', (socket) => {
       room.sockets.delete(pid);
     }
     detach(s);
-    if (!room.game.players.length) rooms.delete(room.game.code);
+    if (!room.game.players.length) deleteRoom(room.game.code);
     else broadcast(room);
   }));
 
@@ -247,7 +342,9 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     const room = rooms.get(socket.data.code);
     detach(socket);
-    if (room) broadcast(room);
+    if (room) {
+      try { broadcast(room); } catch (e) { console.error(e); }
+    }
   });
 });
 
@@ -255,9 +352,21 @@ io.on('connection', (socket) => {
 setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms) {
-    if (room.emptySince && now - room.emptySince > IDLE_ROOM_MS) rooms.delete(code);
+    try {
+      if (room.emptySince && room.game.phase !== 'playing' && now - room.emptySince > IDLE_ROOM_MS) {
+        deleteRoom(code);
+      }
+    } catch (e) { console.error(e); }
   }
 }, 60 * 1000).unref();
+
+restoreRooms();
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    try { maintainRoom(room, now); } catch (e) { console.error(e); }
+  }
+}, 500).unref();
 
 if (require.main === module) {
   server.listen(PORT, () => console.log(`Kampüs Baronu http://localhost:${PORT} adresinde`));

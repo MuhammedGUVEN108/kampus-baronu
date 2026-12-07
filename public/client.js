@@ -33,6 +33,12 @@
   // Lucide tarzı çizgi ikonlar (sabit içerik)
   const ICON = {
     star: '<path fill="currentColor" stroke="none" d="M12 2.5l2.9 6.4 7 .7-5.2 4.7 1.5 6.9L12 17.7l-6.2 3.5 1.5-6.9L2.1 9.6l7-.7z"/>',
+    gateArt: '<path d="M2 20h20M3 19V7h4v12m10 0V7h4v12M7 9h10M8 7h8m-7 12v-4a3 3 0 0 1 6 0v4M3 5h18"/>',
+    hamamArt: '<path d="M2 20h20M4 19v-7h16v7M5 12a7 7 0 0 1 14 0M12 5V3m-2 16v-3a2 2 0 0 1 4 0v3M6 15h1m10 0h1"/>',
+    palaceArt: '<path d="M2 21h20M3 20V8h4m10 0h4v12M7 20V6l5-3 5 3v14M5 11v2m0 3v2m5-7v2m4-2v2m5-2v2m0 3v2m-9 3v-3h4v3"/>',
+    gardenArt: '<path d="M2 21h20M6 20v-6m-4 0h8L6 4zm10 4h9m-8 0v3m6-3v3m-7-6h8v3"/><circle cx="18" cy="6" r="2"/>',
+    coffee: '<path d="M5 6h14m-13 0 2 15h8l2-15M7 3h10l2 3H5l2-3zm0 8h10m-9 5h8"/>',
+    treeStar: '<path d="M9 4 4 12h2l-4 6h14l-4-6h2L9 4zm0 14v4"/><path fill="currentColor" stroke="none" d="m18 2 1.2 2.8 3 .3L20 7l.6 3L18 8.5 15.4 10l.6-3-2.2-1.9 3-.3z"/>',
     cap: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/><path d="M22 10v6"/>',
     scale: '<path d="M12 3v18"/><path d="M7 21h10"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z"/>',
     tree: '<path d="M12 2 6 11h3l-4 6h14l-4-6h3z"/><path d="M12 17v5"/>',
@@ -62,11 +68,115 @@
     s.innerHTML = ICON[name];
     return s;
   }
+  const PAWNS = [
+    ['bus', '41AT Otobüsü'], ['treeStar', 'Yıldızlı Ağaç'], ['train', 'M1A Metro'],
+    ['coffee', '21co Kahve Bardağı'], ['star', 'Yıldız'], ['cap', 'Mezuniyet Kepi'],
+  ];
+  function pawnModel(key) {
+    let parts;
+    if (key === 'bus' || key === 'train') {
+      const route = key === 'bus' ? '41AT' : 'M1A';
+      const side = (extra = '') => h('span', { class: 'model-side ' + extra },
+        h('i'), h('i'), h('i'), h('span', { class: 'model-door' }));
+      parts = [
+        side(), side('far'),
+        h('span', { class: 'model-rear' }, h('i')),
+        h('span', { class: 'model-front' }, h('b', null, route), h('i')),
+        h('span', { class: 'model-roof' }),
+        h('span', { class: 'model-wheel first' }),
+        h('span', { class: 'model-wheel last' }),
+        h('span', { class: 'model-wheel first far' }),
+        h('span', { class: 'model-wheel last far' }),
+      ];
+    } else if (key === 'treeStar') {
+      parts = [h('span', { class: 'model-trunk' }), h('span', { class: 'model-crown cross' }), h('span', { class: 'model-crown' }), h('span', { class: 'model-garland' }), icon('star', 'model-tree-star')];
+    } else if (key === 'coffee') {
+      parts = [
+        h('span', { class: 'model-cup cross' }),
+        h('span', { class: 'model-cup' }, h('b', null, '21co')),
+        h('span', { class: 'model-lid' }),
+      ];
+    } else {
+      parts = [
+        ...Array.from({ length: 4 }, (_, layer) => {
+          const face = icon(key, 'model-metal back');
+          face.style.setProperty('--layer', String(layer));
+          return face;
+        }),
+        icon(key, 'model-metal front'),
+      ];
+    }
+    return h('span', { class: `pawn-model model-${key}`, 'aria-hidden': 'true' }, parts);
+  }
+
+  let pawnRenderer;
+  function mountMiniatures(board) {
+    if (board.dataset.mini) return; // aynı tahtaya ikinci WebGL katmanı açma
+    board.dataset.mini = '1';
+    pawnRenderer ??= import('/miniatures.mjs').catch(() => null);
+    pawnRenderer.then((module) => {
+      if (board.isConnected) module?.mountMiniatures(board);
+    });
+  }
+
+  // ---------- 3B kampüs sahnesi: WebGL yoksa ya da kapatılırsa DOM tahtası kalır ----------
+  let campus = null, campusLoad = null;
+  const campusWanted = () => localStorage.getItem('kb_campus') !== '0';
+  const campusOn = () => !!campus && S.view === 'game' && campusWanted();
+  function loadCampus() {
+    campusLoad ??= import('/campus.mjs').then((m) => {
+      campus = m.createCampus({
+        board: S.board, groups: S.groups, pieceKey: (p) => pawnInfo(p)[0],
+        getView: () => ({ state: S.state, shown: S.shown, me: S.me, selected: S.modal && S.modal.type === 'deed' ? S.modal.i : null }),
+        onPick: (i) => openDeed(i),
+        onLost: () => { campus = null; placeCampus(); toast('3B sahne kapandı, tahta görünümüne geçildi', true); },
+      });
+      placeCampus();
+      return campus;
+    }).catch((e) => { console.warn('3B kampüs yüklenemedi', e); return null; });
+    return campusLoad;
+  }
+  function placeCampus() {
+    const game = $('.game');
+    if (game) {
+      const on = campusOn();
+      game.classList.toggle('campus', on);
+      const btn = $('#campusBtn');
+      if (btn) {
+        btn.hidden = !campus;
+        btn.textContent = on ? 'Tahta görünümü' : 'Kampüs görünümü';
+        btn.setAttribute('aria-pressed', String(on));
+      }
+      if (on) {
+        campus.attach($('.table'), 'game');
+        if (S.state && S.state.lastDice) campus.roll(S.state.lastDice, false); // geç yüklenince de doğru zar
+      }
+      else {
+        if (campus && campus.mode === 'game') campus.detach();
+        const b = $('#board');
+        if (b) requestAnimationFrame(() => mountMiniatures(b));
+      }
+      return;
+    }
+    const stage = $('.preview-stage');
+    if (stage && campus) {
+      stage.classList.add('campus-live');
+      stage.replaceChildren();
+      campus.attach(stage, 'showcase');
+    }
+  }
+
+  const pawnInfo = (p) => PAWNS[p.pawn] || PAWNS[0];
+  const pawnBadge = (p) => {
+    const [key, label] = pawnInfo(p);
+    return h('div', { class: 'coin pawn-badge', style: { '--pc': p.color },
+      title: label, role: 'img', 'aria-label': label }, icon(key));
+  };
   const CELL_ICON = { 0: 'cap', 10: 'scale', 20: 'tree', 30: 'siren', 5: 'train', 15: 'bus', 25: 'bus', 35: 'ship', 12: 'wifi', 28: 'zap' };
   const TYPE_ICON = { chance: 'megaphone', chest: 'chat', tax: 'receipt' };
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const FACE_ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };
-  const SLOTS = [[0, 0], [-1.3, -1.1], [1.3, 1.1], [-1.3, 1.1], [1.3, -1.1], [0, 1.6]];
+  const SLOTS = [[0, 0], [-2.2, -1.8], [2.2, 1.8], [-2.2, 1.8], [2.2, -1.8], [0, 2.8]];
 
   // ================= oturum =================
   let token = localStorage.getItem('kb_token');
@@ -83,7 +193,7 @@
 
   const socket = io();
   let queue = Promise.resolve();
-  socket.on('board', (d) => { S.board = d.board; S.groups = d.groups; S.testMode = !!d.testMode; S.cards = d.cards; if (S.view === 'home') S.view = null; render(); });
+  socket.on('board', (d) => { S.board = d.board; S.groups = d.groups; S.testMode = !!d.testMode; S.cards = d.cards; if (S.view === 'home') S.view = null; render(); loadCampus(); });
   socket.on('connect', () => {
     if (!S.code) return render();
     socket.emit('join', { code: S.code, token }, (res) => {
@@ -129,6 +239,7 @@
 
   // ================= ana akış =================
   async function applyState(next) {
+    const previous = S.state;
     S.state = next;
     if (!S.code || next.code !== S.code || next.phase === 'lobby' || S.view !== 'game') return render();
     renderFeed();
@@ -140,6 +251,21 @@
     }
     await movePawns(next);
     updateGame();
+    if (previous?.code === next.code && previous.phase === 'playing') {
+      const seen = new Set(previous.log.map((line) => line.t + line.text));
+      for (const line of next.log.filter((entry) => entry.effect && !seen.has(entry.t + entry.text)).slice(-3)) {
+        showBoardEffect(line);
+      }
+      if (campusOn()) { // yalnızca görsel: disipline gidiş ve yeni bina
+        for (const p of next.players) {
+          const was = previous.players.find((q) => q.id === p.id);
+          if (was && !was.inJail && p.inJail) campus.effect('jail');
+        }
+        for (const [i, pr] of Object.entries(next.props)) {
+          if (pr.houses > ((previous.props[i] && previous.props[i].houses) || 0)) campus.effect('build', Number(i));
+        }
+      }
+    }
     const ck = cardKeyOf(next);
     if (ck && ck !== S.cardKey) { S.cardKey = ck; showCard(next.lastCard); }
   }
@@ -171,14 +297,48 @@
 
   const lineBadge = (sq) => h('div', { class: 'line-badge ' + sq.kind, style: { '--lc': sq.color } }, sq.line);
 
+  function showBoardEffect({ text, effect }) {
+    const cell = $(`#board .cell[data-i="${effect.i}"]`);
+    const inCampus = campusOn();
+    if (inCampus) campus.effect(effect.kind, effect.i);
+    if (effect.kind === 'purchase' && cell) {
+      const square = S.board[effect.i];
+      const board = inCampus ? $('.table') : $('#board');
+      board.querySelector('.purchase-confirmation')?.remove();
+      const confirmation = h('div', {
+        class: 'purchase-confirmation', role: 'status',
+        style: { '--deed-color': sqColor(square) },
+      },
+        icon('ticket'), h('strong', null, square.name),
+        h('span', null, fmt(square.price)),
+        h('span', { class: 'purchase-stamp' }, 'Tapu alındı'));
+      board.append(confirmation);
+      setTimeout(() => confirmation.remove(), 2450);
+      return;
+    }
+    if (cell && !fast() && !inCampus) {
+      const stamp = h('span', { class: `tile-effect ${effect.kind}`, 'aria-hidden': 'true' },
+        icon(effect.kind === 'rent' ? 'receipt' : effect.kind === 'auction' ? 'trophy' : 'ticket'));
+      cell.append(stamp);
+      setTimeout(() => stamp.remove(), 900);
+    }
+    toast(text);
+  }
+
+  const LANDMARKS = { 'Tarihi Hamam': 'hamamArt', 'Çukursaray': 'palaceArt' };
+
   function buildBoard(withPieces) {
     const cells = S.board.map((sq) => {
       const [r, c] = cellPos(sq.i), side = cellSide(sq.i), kids = [];
-      if (sq.type === 'property') kids.push(h('div', { class: 'bar' }), h('div', { class: sq.keepCase ? 'nm keep' : 'nm' }, sq.short), h('div', { class: 'pr' }, fmt(sq.price)));
+      const landmark = LANDMARKS[sq.name];
+      if (sq.type === 'property') kids.push(h('div', { class: 'bar' }),
+        h('div', { class: sq.keepCase ? 'nm keep' : 'nm' }, sq.short),
+        landmark ? icon(landmark, 'landmark-art') : null,
+        h('div', { class: 'pr' }, fmt(sq.price)));
       // Başla köşesi: FSM Yurdu tarafı A Kapısı, Çukursaray tarafı B Kapısı, köşegende BAŞLA
       else if (sq.type === 'go') kids.push(h('div', { class: 'gate a' }, 'Kapısı'), h('div', { class: 'gate b' }, 'Kapısı'),
-        h('div', { class: 'go-mark' }, sq.short));
-      else if (side === 'corner') kids.push(h('div', { class: 'ic' }, icon(CELL_ICON[sq.i])), h('div', { class: 'nm' }, sq.short));
+        icon('gateArt', 'gate-art'), h('div', { class: 'go-mark' }, sq.short));
+      else if (side === 'corner') kids.push(h('div', { class: 'ic' }, icon(sq.type === 'parking' ? 'gardenArt' : CELL_ICON[sq.i])), h('div', { class: 'nm' }, sq.short));
       else if (sq.line) kids.push(h('div', { class: 'nm' }, sq.short), lineBadge(sq), h('div', { class: 'pr' }, fmt(sq.price)));
       else kids.push(h('div', { class: 'nm' }, sq.short), h('div', { class: 'ic' }, icon(CELL_ICON[sq.i] || TYPE_ICON[sq.type])),
         h('div', { class: 'pr' }, sq.price ? fmt(sq.price) : sq.amount ? fmt(sq.amount) : ''));
@@ -200,6 +360,7 @@
       board.style.setProperty('--u', `${board.offsetWidth / 100}px`);
       if (withPieces) layoutPawns();
     }).observe(board);
+    if (withPieces) requestAnimationFrame(() => { if (!campusOn()) mountMiniatures(board); });
     return board;
   }
   function cube(id) {
@@ -208,6 +369,7 @@
   }
   function rollDice(vals, spin) {
     if (!vals) return;
+    if (campusOn()) campus.roll(vals, spin);
     vals.forEach((v, k) => {
       const c = $(`#d${k}`); if (!c) return;
       const n = Number(c.dataset.spin) + (spin && !fast() ? 2 + k : 0);
@@ -220,9 +382,11 @@
   // ---------- piyonlar ----------
   function pawnEl(p) {
     if (els.pawns[p.id]) return els.pawns[p.id];
-    const body = h('div', { class: 'pawn-body' }, h('div', { class: 'torso' }), h('div', { class: 'base' }), h('div', { class: 'head' }));
-    const wrap = h('div', { class: 'pawn-pos', style: { '--pc': p.color } },
-      h('div', { class: 'pawn-shadow' }), h('div', { class: 'pawn' + (p.id === S.me ? ' me' : ''), title: p.name }, body));
+    const [key, label] = pawnInfo(p);
+    const body = h('div', { class: 'pawn-body' }, h('div', { class: 'base' }),
+      pawnModel(key));
+    const wrap = h('div', { class: 'pawn-pos', 'data-piece': key, 'data-color': p.color, style: { '--pc': p.color } },
+      h('div', { class: 'pawn-shadow' }), h('div', { class: 'pawn' + (p.id === S.me ? ' me' : ''), title: `${p.name} · ${label}` }, body));
     wrap.body = body;
     $('#pawns').append(wrap);
     els.pawns[p.id] = wrap;
@@ -236,6 +400,7 @@
   function placePawn(p, i, slot) {
     const [x, y] = cellCenter(i, slot);
     pawnEl(p).style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    if (campus) campus.sync();
   }
   function layoutPawns() {
     if (!st() || !$('#pawns')) return;
@@ -284,7 +449,8 @@
         h('div', { class: 'brand' }, icon('star'), 'Yıldız Teknik sürümü'),
         h('h1', null, 'Kampüs Baronu'),
         left),
-      h('div', { class: 'preview-stage', 'aria-hidden': 'true' }, buildBoard(false)));
+      // WebGL varsa gündüz kampüsü arka planda döner; yoksa eski dönen tahta
+      h('div', { class: 'preview-stage' + (campus ? ' campus-live' : ''), 'aria-hidden': 'true' }, campus ? null : buildBoard(false)));
   }
 
   function renderHome() {
@@ -298,7 +464,8 @@
       localStorage.setItem('kb_name', n);
       return n;
     };
-    const create = () => { const n = getName(); if (n) socket.emit('create', { name: n, token }, (r) => (r.ok ? enterRoom(r) : toast(r.error, true))); };
+    const quick = h('input', { type: 'checkbox', id: 'quick' });
+    const create = () => { const n = getName(); if (n) socket.emit('create', { name: n, token, quick: quick.checked }, (r) => (r.ok ? enterRoom(r) : toast(r.error, true))); };
     const join = () => {
       const n = getName(); if (!n) return;
       const c = code.value.trim().toUpperCase();
@@ -314,11 +481,13 @@
       h('div', { class: 'join-card glass' },
         h('label', { class: 'lbl', for: 'name' }, 'Takma adın'), name,
         urlCode ? null : h('div', { style: { 'margin-top': '12px' } }, h('button', { class: 'btn primary big', style: { width: '100%' }, onclick: create }, 'Yeni masa kur')),
+        urlCode ? null : h('label', { class: 'quick-option', for: 'quick' }, quick, 'Hızlı masa (25 dakika)'),
         h('div', { class: 'or' }, urlCode ? 'Oda kodu' : 'Arkadaşının masasına otur'),
         h('div', { class: 'row' }, code, h('button', { class: urlCode ? 'btn primary' : 'btn cyan', onclick: join }, 'Katıl'))),
       h('p', { class: 'fine' }, '2–6 oyuncu. Kayıt yok, telefonda da oynanır. Para birimi Yıldız Tozu (YL).'),
       S.testMode && !urlCode ? testCard(getName) : null,
     ]));
+    placeCampus();
     (urlCode ? name : name).focus();
   }
 
@@ -334,7 +503,7 @@
     const seats = Array.from({ length: 6 }, (_, k) => {
       const p = s.players[k];
       if (!p) return h('li', { class: 'empty' }, h('div', { class: 'coin', style: { '--pc': '#24306b' } }, ''), 'Boş koltuk');
-      return h('li', null, h('div', { class: 'coin', style: { '--pc': p.color } }, p.name[0].toLocaleUpperCase('tr')),
+      return h('li', null, pawnBadge(p),
         h('div', { style: { flex: '1' } }, h('b', null, p.name), p.id === S.me ? h('span', { class: 'dim' }, ' (sen)') : null),
         p.id === s.hostId ? h('span', { class: 'tag' }, icon('crown'), 'Kurucu') : null,
         p.connected ? null : h('span', { class: 'dim', title: 'Bağlı değil' }, icon('wifiOff')));
@@ -345,6 +514,17 @@
         h('div', { class: 'code-big' }, s.code),
         h('button', { class: 'btn cyan', style: { width: '100%' }, onclick: share }, icon('link'), 'Davet linkini paylaş'),
         h('ul', { class: 'seat-list' }, seats),
+        h('fieldset', { class: 'pawn-picker' },
+          h('legend', null, 'Piyonunu seç'),
+          ...PAWNS.map(([key, label], index) => {
+            const holder = s.players.find((p) => p.pawn === index);
+            const selected = holder?.id === S.me;
+            return h('button', { class: 'btn pawn-choice', type: 'button',
+              disabled: !!holder && !selected, 'aria-pressed': String(selected),
+              title: holder && !selected ? `${holder.name} seçti` : label,
+              onclick: () => { if (!selected) act('choosePawn', { index }); } },
+              h('span', { class: 'pawn-preview' }, pawnModel(key)), h('span', null, label));
+          })),
         isHost
           ? h('button', { class: 'btn primary big', style: { width: '100%' }, disabled: s.players.length < 2, onclick: () => act('start') },
             s.players.length < 2 ? 'En az bir arkadaşını bekle' : `Oyunu başlat (${s.players.length} oyuncu)`)
@@ -352,6 +532,7 @@
         h('div', { style: { 'text-align': 'center', 'margin-top': '10px' } },
           h('button', { class: 'btn quiet sm', onclick: () => { socket.emit('leave', {}, () => {}); forgetRoom(); render(); } }, 'Masadan kalk'))),
     ]));
+    placeCampus();
   }
 
   // ================= oyun ekranı =================
@@ -370,6 +551,10 @@
       S.flat = !S.flat; localStorage.setItem('kb_flat', S.flat ? '1' : '0');
       $('.game').classList.toggle('flat', S.flat); viewBtn.textContent = S.flat ? '3B görünüm' : 'Düz görünüm';
     } }, S.flat ? '3B görünüm' : 'Düz görünüm');
+    const campusBtn = h('button', { class: 'btn quiet sm', id: 'campusBtn', type: 'button', hidden: !campus, onclick: () => {
+      localStorage.setItem('kb_campus', campusWanted() ? '0' : '1');
+      placeCampus();
+    } }, 'Kampüs görünümü');
     const share = async () => { try { await navigator.clipboard.writeText(`${location.origin}/?oda=${st().code}`); toast('Davet linki kopyalandı'); } catch (_) { /* yok */ } };
 
     $('#app').replaceChildren(h('div', { class: 'game' + (S.flat ? ' flat' : '') },
@@ -378,6 +563,7 @@
           h('div', { class: 'brand' }, icon('star'), h('span', { class: 'bt' }, 'Kampüs Baronu')),
           h('div', { class: 'room' }, 'Masa ', h('b', null, st().code)),
           h('div', { class: 'sp' }),
+          campusBtn,
           viewBtn,
           st().test ? h('button', { class: 'btn cyan sm', onclick: toggleTestPanel }, 'Test paneli') : null,
           h('button', { class: 'btn quiet sm', onclick: share, title: 'Davet linkini kopyala' }, icon('link')),
@@ -396,6 +582,7 @@
             h('button', { id: 'tabChat', onclick: () => { S.tab = 'chat'; renderFeed(); } }, 'Sohbet')),
           h('div', { class: 'feed', id: 'feed' }), h('div', { id: 'chatWrap' }, chatForm))),
       h('div', { id: 'win' }), st().test ? buildTestPanel() : null));
+    placeCampus();
   }
 
   function updateGame() {
@@ -426,10 +613,13 @@
     const winner = s.phase === 'ended' && s.winner ? player(s.winner) : null;
     $('#win').replaceChildren(s.phase === 'ended' ? h('div', { class: 'win-veil' }, h('div', { class: 'sheet glass' },
       icon('trophy'),
-      h('h2', null, winner ? winner.name : 'Oyun bitti'),
+      h('h2', null, winner ? winner.name : s.standings?.length ? 'Berabere' : 'Oyun bitti'),
+      s.standings ? h('ol', null, ...s.standings.map(({ id, total }) =>
+        h('li', null, `${player(id).name} · ${fmt(total)}`))) : null,
       h('p', { class: 'dim' }, winner ? (winner.id === S.me ? 'Kampüsün yeni baronu sensin.' : 'Kampüsün yeni baronu oldu.') : ''),
       h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: () => { forgetRoom(); render(); } }, 'Yeni masa kur')))) : '');
     if (S.modal && S.modal.type === 'deed') renderDeed();
+    if (campus) campus.sync();
   }
 
   function renderPlates() {
@@ -438,7 +628,7 @@
       let el = els.plates[p.id];
       if (!el) {
         el = h('div', { class: 'plate', style: { '--pc': p.color }, onclick: () => takeSeat(p.id) },
-          h('div', { class: 'coin' }, p.name[0].toLocaleUpperCase('tr')),
+          pawnBadge(p),
           h('div', { class: 'who' }, h('b'), h('small')),
           h('div', { class: 'money' }), h('div', { class: 'kick' }));
         el.money = el.querySelector('.money');
@@ -483,6 +673,18 @@
     requestAnimationFrame(step);
   }
 
+  function updateClocks() {
+    for (const el of document.querySelectorAll('[data-deadline]')) {
+      const seconds = Math.max(0, Math.ceil((Number(el.dataset.deadline) - Date.now()) / 1000));
+      el.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+  }
+  setInterval(updateClocks, 250);
+
+  function clockLabel(label, deadline) {
+    return h('p', { class: 'msg game-clock' }, label + ' ', h('strong', { 'data-deadline': deadline }));
+  }
+
   function renderDock() {
     const s = st(), m = me(), t = s.turn, mine = s.current === S.me, dock = $('#dock');
     const msg = [], btns = [];
@@ -494,13 +696,28 @@
         h('button', { class: 'btn', onclick: () => { forgetRoom(); render(); } }, 'Ana sayfa'));
     }
     if (m.money < 0) msg.push(h('div', { class: 'msg debt' }, `Bakiyen ${fmt(m.money)}. Bir tapuna dokunup bina sat ya da ipotek et.`));
+    if (s.endsAt) msg.push(clockLabel('Masa süresi', s.endsAt));
+    if (s.auction) {
+      const a = s.auction;
+      const amount = a.amount + 10;
+      const bidder = a.bidder && player(a.bidder);
+      dock.replaceChildren(...msg,
+        h('div', { class: 'msg' }, h('strong', null, S.board[a.i].name), ' açık artırmada'),
+        clockLabel('Kalan süre', Math.min(a.endsAt, s.endsAt || Infinity)),
+        h('div', { class: 'msg' }, bidder ? `${bidder.name} · ${fmt(a.amount)}` : 'Henüz teklif yok'),
+        h('button', { class: 'btn primary big', disabled: m.money < amount || a.bidder === m.id,
+          onclick: () => act('bid', { amount }) }, `${fmt(amount)} teklif et`));
+      updateClocks();
+      return;
+    }
+    if (s.turnDeadline) msg.push(clockLabel('Sıra süresi', s.turnDeadline));
     if (mine) {
       if (t.pendingBuy != null) {
         const sq = S.board[t.pendingBuy];
         msg.push(h('div', { class: 'msg' }, h('b', null, sq.name), ' sahipsiz.'));
         btns.push(h('button', { class: 'btn primary big', disabled: m.money < sq.price, onclick: () => act('buy') }, `${fmt(sq.price)} öde, satın al`));
         btns.push(h('button', { class: 'btn', onclick: () => openDeed(sq.i) }, 'Tapuya bak'));
-        btns.push(h('button', { class: 'btn quiet', onclick: () => act('decline') }, 'Alma'));
+        btns.push(h('button', { class: 'btn quiet', onclick: () => act('decline') }, s.test ? 'Alma' : 'Açık artırmaya bırak'));
       } else if (!t.hasRolled) {
         if (m.inJail) {
           msg.push(h('div', { class: 'msg' }, `Disiplin Kurulu'ndasın (${m.jailTurns}/3). Çift atarsan çıkarsın.`));
@@ -524,6 +741,7 @@
       onclick: () => confirm(m.money < 0 ? 'İflas etmek istediğine emin misin?' : 'Pes edersen tapuların bankaya döner. Emin misin?') && act('bankrupt'),
     }, m.money < 0 ? 'İflas et' : 'Pes et'));
     dock.replaceChildren(...msg, ...btns);
+    updateClocks();
   }
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || S.view !== 'game' || S.modal || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) return;
@@ -567,7 +785,7 @@
   }
 
   // ================= katmanlar: tapu, takas, kart =================
-  function closeLayer() { S.modal = null; $('#layer').replaceChildren(); }
+  function closeLayer() { S.modal = null; $('#layer').replaceChildren(); if (campus) campus.sync(); }
   function showLayer(content) {
     const open = $('#layer .veil');
     if (open && S.modal && S.modal.type === 'deed' && open.firstChild && open.firstChild.classList.contains('deed')) {
@@ -577,7 +795,7 @@
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLayer(); });
 
-  function openDeed(i) { S.modal = { type: 'deed', i }; renderDeed(); }
+  function openDeed(i) { S.modal = { type: 'deed', i }; renderDeed(); if (campus) campus.sync(); }
   function renderDeed() {
     const s = st(), sq = S.board[S.modal.i], light = sq.group === 'sari' || sq.type === 'utility' || sq.group === 'acikmavi';
     const head = h('div', { class: 'deed-head', style: { '--c': sqColor(sq), color: light ? '#0b1236' : '#fff' } },
@@ -632,6 +850,7 @@
 
   function showCard(card) {
     const chance = card.deck === 'chance';
+    if (campusOn()) campus.effect('card', card.deck);
     const host = h('div', { class: 'card-stage' }, h('div', {
       class: 'flip', title: 'Kapatmak için dokun',
       style: { '--bg': chance ? 'linear-gradient(135deg,#ff4f9a,#a12a8a)' : 'linear-gradient(135deg,#3ee6ff,#2a6bd6)', '--g': chance ? 'rgba(255,79,154,.5)' : 'rgba(62,230,255,.45)', '--k': chance ? '#c2186b' : '#1665c0' },
