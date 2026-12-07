@@ -651,7 +651,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   if (!renderer.getContext()) return null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const light = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, light ? 1.5 : 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); // telefonda 1.5 bulanık görünüyordu
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -1058,18 +1058,28 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
 
   // ---------- mülk durumu: bayrak, ev/otel, ipotek ----------
   const houseBody = mat('#2e8a4f', 0.7), houseRoof = mat('#1f5f37', 0.7), hotelMat = mat('#c8342b', 0.65);
+  const houseModels = { ev: null, otel: null }; // Blender: public/models/ev.glb, otel.glb
+  for (const key of Object.keys(houseModels)) {
+    loadGLB(`./models/${key}.glb`).then((m) => {
+      houseModels[key] = m;
+      for (const t of tiles) if (t.houseCount > 0) setBuildings(t, t.houseCount);
+      needShadow = true;
+    }).catch(() => { /* model yoksa basit ev/otel kalır */ });
+  }
   function setBuildings(t, n) {
     for (const m of t.houses) t.g.remove(m);
     t.houses = [];
     const z = -t.f.d / 2 + 0.42;
     if (n === 5) {
-      const h = new T.Group();
-      blk(h, 1.5, 0.62, 0.5, hotelMat); gable(h, 1.5, 0.3, 0.52, mat('#8f211b'), 0, 0.62, 0);
+      let h;
+      if (houseModels.otel) h = houseModels.otel.clone();
+      else { h = new T.Group(); blk(h, 1.5, 0.62, 0.5, hotelMat); gable(h, 1.5, 0.3, 0.52, mat('#8f211b'), 0, 0.62, 0); }
       h.position.set(0, SLAB, z); t.g.add(h); t.houses.push(h);
     } else {
       for (let k = 0; k < n; k++) {
-        const h = new T.Group();
-        blk(h, 0.42, 0.36, 0.38, houseBody); cone(h, 0.36, 0.26, 4, houseRoof, 0, 0.36, 0, Math.PI / 4);
+        let h;
+        if (houseModels.ev) h = houseModels.ev.clone();
+        else { h = new T.Group(); blk(h, 0.42, 0.36, 0.38, houseBody); cone(h, 0.36, 0.26, 4, houseRoof, 0, 0.36, 0, Math.PI / 4); }
         h.position.set(-1.05 + k * 0.7, SLAB, z); t.g.add(h); t.houses.push(h);
       }
     }
@@ -1091,8 +1101,11 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     t.flag.userData.cloth.position.y = mortgaged ? 0.85 : 1.45; // ipotekte yarıya iner
     t.slabMat.color.set(owner ? owner.color : '#cbbf9f');
     t.labelMat.color.set(mortgaged ? '#9a9a9a' : '#ffffff');
+    greyBuilding(t.building, mortgaged);
+  }
+  function greyBuilding(b, mortgaged) {
     const grey = mat('#a3a3a3', 0.9);
-    t.building.traverse((o) => {
+    b.traverse((o) => {
       if (!o.isMesh || o.material.isMeshBasicMaterial) return;
       if (mortgaged && !o.userData.ownMat) {
         o.userData.ownMat = o.material;
@@ -1100,6 +1113,29 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
       }
       else if (!mortgaged && o.userData.ownMat) { o.material = o.userData.ownMat; delete o.userData.ownMat; }
     });
+  }
+  // Blender binası gelince prosedürel binanın yerini alır; ad tabelası YTÜ yön tabelası renginde
+  function swapBuilding(t, model) {
+    const b = t.building;
+    b.traverse((o) => { if (o.isMesh) { const k = pickables.indexOf(o); if (k >= 0) pickables.splice(k, 1); } });
+    b.clear();
+    b.add(model);
+    b.updateMatrixWorld(true);
+    let spot = null;
+    model.traverse((o) => { if (!spot && /^tabela/.test(o.name)) spot = o; });
+    if (spot) {
+      const at = spot.getWorldPosition(V());
+      b.worldToLocal(at);
+      const width = spot.scale.x || 2.2;
+      sign(b, upper(t.sq.short || t.sq.name), width, at.x, at.y, at.z + 0.03, '#1d3a8c', '#ffd84a');
+    }
+    b.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.tile = t.sq.i; pickables.push(o); } });
+    if (t.mortgaged) greyBuilding(b, true);
+    needShadow = true;
+  }
+  for (const t of tiles) {
+    if (t.sq.type !== 'property') continue;
+    loadGLB(`./models/bina-${t.sq.i}.glb`).then((m) => swapBuilding(t, m)).catch(() => { /* model yoksa prosedürel bina kalır */ });
   }
 
   // ---------- piyonlar ----------
