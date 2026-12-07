@@ -3,8 +3,8 @@
 //  Oyun kuralı içermez: tahtanın 40 karesi kampüsün yürüyüş aksıdır,
 //  durum (sahiplik, ev, ipotek, piyon yeri) istemciden okunur.
 // =====================================================================
-import * as T from '/vendor/three.module.js';
-import { createPiece, disposePiece } from '/miniatures.mjs';
+import * as T from './vendor/three.module.js';
+import { createPiece, disposePiece } from './miniatures.mjs';
 
 const FR = 0.42;                 // DOM tahtasındaki 1fr = 0.42 birim
 const TOTAL = 99.8;              // 13 + 9 × 8.2 + 13

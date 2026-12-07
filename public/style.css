@@ -708,3 +708,42 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
   .game.campus .table { min-height: min(72vh, 620px); }
   .campus-hud .btn.sm { padding: .45em .6em; }
 }
+
+/* ---------- eylem yuvaları: sabit yer, ayrı renk ---------- */
+.dock { flex-direction: column; align-items: stretch; gap: 8px; }
+.dock-top { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; min-height: 1.6em; }
+.dock-top:empty { display: none; }
+.dock-row { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.slots { display: flex; gap: 8px; }
+.slot {
+  --c: 255,200,61; position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: .5em; min-width: 9.5em; justify-content: center;
+  font: inherit; font-weight: 800; font-size: 1.02rem; padding: .8em 1.1em; border-radius: 16px; cursor: pointer;
+  color: rgb(var(--c)); background: rgba(var(--c), .06); border: 1.5px dashed rgba(var(--c), .28);
+  opacity: .5; transition: opacity .2s, background .2s, box-shadow .2s, transform .1s;
+}
+.slot-buy { --c: 61,224,138; }
+.slot-end { --c: 62,170,255; }
+.slot-skip { --c: 255,77,90; min-width: 7em; }
+.slot:disabled { cursor: default; }
+.slot.on {
+  opacity: 1; border-style: solid; border-color: rgb(var(--c)); color: #08101f;
+  background: linear-gradient(180deg, rgba(var(--c), 1), rgba(var(--c), .82));
+  box-shadow: 0 0 0 3px rgba(var(--c), .22), 0 8px 26px rgba(var(--c), .35);
+}
+.slot.on:active { transform: translateY(1px) scale(.98); }
+.slot .kbd { font-size: .7em; padding: .1em .45em; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); opacity: .7; }
+/* yeni açılan yuva: dolum çizgisi bitene kadar tıklanmaz */
+.slot.arming { cursor: progress; filter: saturate(.75); }
+.slot.arming::after {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%;
+  background: rgba(8,16,31,.55); transform-origin: left; animation: arm .55s linear forwards;
+}
+@keyframes arm { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 980px) {
+  .dock-row { flex-wrap: wrap; }
+  .slots { width: 100%; }
+  .slot { flex: 1; min-width: 0; padding: .75em .5em; font-size: .92rem; }
+  .slot .kbd { display: none; }
+}
+.dock.busy .slot { pointer-events: none; opacity: .4; }

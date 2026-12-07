@@ -24,7 +24,8 @@ const fakeThree = 'data:text/javascript,' + encodeURIComponent(`
     render(scene, camera) { this.renders++; scene.updateMatrixWorld(); globalThis.__renders = this.renders; }
   }`);
 const hooks = 'data:text/javascript,' + encodeURIComponent(`
-  const map = { '/vendor/three.module.js': ${JSON.stringify(fakeThree)},
+  const map = { '/vendor/three.module.js': ${JSON.stringify(fakeThree)}, './vendor/three.module.js': ${JSON.stringify(fakeThree)},
+    './miniatures.mjs': ${JSON.stringify(pathToFileURL(path.join(root, 'public', 'miniatures.mjs')).href)},
     '/miniatures.mjs': ${JSON.stringify(pathToFileURL(path.join(root, 'public', 'miniatures.mjs')).href)} };
   export async function resolve(spec, ctx, next) {
     return map[spec] ? { url: map[spec], shortCircuit: true } : next(spec, ctx);
@@ -79,6 +80,8 @@ test('3B kampüs: sahne kurulur, durum ve efektler hatasız işlenir', { skip: !
   globalThis.__rect = { width: 1380, height: 840 };
   const map = {
     '/vendor/three.module.js': fakeThree,
+    './vendor/three.module.js': fakeThree,
+    './miniatures.mjs': pathToFileURL(path.join(root, 'public', 'miniatures.mjs')).href,
     '/miniatures.mjs': pathToFileURL(path.join(root, 'public', 'miniatures.mjs')).href,
   };
   if (nodeModule.registerHooks) {

@@ -9,7 +9,8 @@
     "dev": "node --watch server/index.js",
     "test": "node --test test/",
     "test-modu": "node server/index.js --test",
-    "rehber": "node tools/rehber.js"
+    "rehber": "node tools/rehber.js",
+    "pages": "node tools/pages.js"
   },
   "engines": {
     "node": ">=18"

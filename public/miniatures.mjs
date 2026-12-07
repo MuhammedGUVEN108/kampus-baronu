@@ -1,4 +1,4 @@
-import * as T from '/vendor/three.module.js';
+import * as T from './vendor/three.module.js';
 
 // ---- Blender piyonları (blender/piyonlar.py -> public/models/piyon-*.glb) ----
 // Model gelene kadar (ya da hiç gelmezse) aşağıdaki prosedürel piyon görünür.
@@ -8,8 +8,8 @@ let loader = null;
 let modelVersion = 0; // her model değişiminde artar; çizimi tetikler
 function loadModel(key) {
   if (!models.has(key)) {
-    loader ??= import('/vendor/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader());
-    models.set(key, loader.then((l) => l.loadAsync(`/models/piyon-${key}.glb`)).then((g) => g.scene).catch(() => null));
+    loader ??= import('./vendor/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader());
+    models.set(key, loader.then((l) => l.loadAsync(`./models/piyon-${key}.glb`)).then((g) => g.scene).catch(() => null));
   }
   return models.get(key);
 }

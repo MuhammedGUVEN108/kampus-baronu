@@ -52,6 +52,9 @@
     chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
     receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/>',
     crown: '<path d="m2 6 4 11h12l4-11-6 5-4-7-4 7z"/><path d="M5 21h14"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    home: '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    next: '<path d="M5 12h12"/><path d="m13 6 6 6-6 6"/><path d="M4 5v14"/>',
     cube: '<path d="m21 8-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
@@ -113,7 +116,7 @@
   function mountMiniatures(board) {
     if (board.dataset.mini) return; // aynı tahtaya ikinci WebGL katmanı açma
     board.dataset.mini = '1';
-    pawnRenderer ??= import('/miniatures.mjs').catch(() => null);
+    pawnRenderer ??= import('./miniatures.mjs').catch(() => null);
     pawnRenderer.then((module) => {
       if (board.isConnected) module?.mountMiniatures(board);
     });
@@ -124,7 +127,7 @@
   const campusWanted = () => localStorage.getItem('kb_campus') !== '0';
   const campusOn = () => !!campus && S.view === 'game' && campusWanted();
   function loadCampus() {
-    campusLoad ??= import('/campus.mjs').then((m) => {
+    campusLoad ??= import('./campus.mjs').then((m) => {
       campus = m.createCampus({
         board: S.board, groups: S.groups, pieceKey: (p) => pawnInfo(p)[0],
         getView: () => ({ state: S.state, shown: S.shown, me: S.me, selected: S.modal && S.modal.type === 'deed' ? S.modal.i : null }),
@@ -188,6 +191,7 @@
     board: null, groups: null, state: null, me: null, code: localStorage.getItem('kb_room'), view: null,
     modal: null, rollKey: null, cardKey: null, shown: {}, money: {}, tab: 'log', chatSeen: 0, flat: localStorage.getItem('kb_flat') === '1',
     testMode: false, cards: null, self: null, ctrl: 'follow', manual: null, botTimer: null,
+    armed: { roll: 0, buy: 0, skip: 0, end: 0 }, armSig: {}, // eylem yuvalarının kilit açılma anı
   };
   const els = { pawns: {}, plates: {} };
 
@@ -206,12 +210,12 @@
   function forgetRoom() {
     localStorage.removeItem('kb_room');
     S.code = null; S.state = null; S.me = null; S.view = null; closeLayer();
-    history.replaceState({}, '', '/');
+    history.replaceState({}, '', location.pathname);
   }
   function enterRoom(res) {
     S.me = S.self = res.playerId; S.code = res.code;
     localStorage.setItem('kb_room', res.code);
-    history.replaceState({}, '', `/?oda=${res.code}`);
+    history.replaceState({}, '', `${location.pathname}?oda=${res.code}`);
     render();
   }
   function act(type, data) {
@@ -493,7 +497,7 @@
 
   function renderLobby() {
     S.view = 'lobby';
-    const s = st(), isHost = s.hostId === S.me, link = `${location.origin}/?oda=${s.code}`;
+    const s = st(), isHost = s.hostId === S.me, link = `${location.origin}${location.pathname}?oda=${s.code}`;
     const share = async () => {
       try {
         if (navigator.share) await navigator.share({ title: 'Kampüs Baronu', text: 'Kampüs Baronu masama gel', url: link });
@@ -555,7 +559,7 @@
       localStorage.setItem('kb_campus', campusWanted() ? '0' : '1');
       placeCampus();
     } }, 'Kampüs görünümü');
-    const share = async () => { try { await navigator.clipboard.writeText(`${location.origin}/?oda=${st().code}`); toast('Davet linki kopyalandı'); } catch (_) { /* yok */ } };
+    const share = async () => { try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?oda=${st().code}`); toast('Davet linki kopyalandı'); } catch (_) { /* yok */ } };
 
     $('#app').replaceChildren(h('div', { class: 'game' + (S.flat ? ' flat' : '') },
       h('section', { class: 'stage' },
@@ -711,42 +715,66 @@
       return;
     }
     if (s.turnDeadline) msg.push(clockLabel('Sıra süresi', s.turnDeadline));
+    // Üç sabit yuva: her eylemin kendi yeri ve rengi var; sırası gelmeyen sönük durur, kaybolmaz.
+    const ctx = [];
+    const slot = { roll: null, buy: null, skip: null, end: null };
     if (mine) {
       if (t.pendingBuy != null) {
         const sq = S.board[t.pendingBuy];
         msg.push(h('div', { class: 'msg' }, h('b', null, sq.name), ' sahipsiz.'));
-        btns.push(h('button', { class: 'btn primary big', disabled: m.money < sq.price, onclick: () => act('buy') }, `${fmt(sq.price)} öde, satın al`));
-        btns.push(h('button', { class: 'btn', onclick: () => openDeed(sq.i) }, 'Tapuya bak'));
-        btns.push(h('button', { class: 'btn quiet', onclick: () => act('decline') }, s.test ? 'Alma' : 'Açık artırmaya bırak'));
+        slot.buy = { label: `Satın al · ${fmt(sq.price)}`, disabled: m.money < sq.price, run: () => act('buy') };
+        ctx.push(h('button', { class: 'btn sm', onclick: () => openDeed(sq.i) }, 'Tapuya bak'));
+        slot.skip = { label: s.test ? 'Alma' : 'Artırmaya bırak', run: () => act('decline') };
       } else if (!t.hasRolled) {
         if (m.inJail) {
           msg.push(h('div', { class: 'msg' }, `Disiplin Kurulu'ndasın (${m.jailTurns}/3). Çift atarsan çıkarsın.`));
-          btns.push(h('button', { class: 'btn primary big', disabled: m.money < 0, onclick: () => act('roll') }, 'Çift dene', h('span', { class: 'kbd' }, 'Boşluk')));
-          btns.push(h('button', { class: 'btn', disabled: m.money < 50, onclick: () => act('payJail') }, '50 YL ceza öde'));
-          if (m.jailCards) btns.push(h('button', { class: 'btn cyan', onclick: () => act('useJailCard') }, icon('ticket'), 'Af kartını kullan'));
+          slot.roll = { label: 'Çift dene', disabled: m.money < 0, run: () => act('roll') };
+          ctx.push(h('button', { class: 'btn sm', disabled: m.money < 50, onclick: () => act('payJail') }, '50 YL ceza öde'));
+          if (m.jailCards) ctx.push(h('button', { class: 'btn sm cyan', onclick: () => act('useJailCard') }, icon('ticket'), 'Af kartını kullan'));
         } else {
           if (t.doubles > 0) msg.push(h('div', { class: 'msg' }, 'Çift attın, bir daha at.'));
-          btns.push(h('button', { class: 'btn primary big', disabled: m.money < 0, onclick: () => act('roll') }, icon('cube'), 'Zar at', h('span', { class: 'kbd' }, 'Boşluk')));
+          slot.roll = { label: 'Zar at', disabled: m.money < 0, run: () => act('roll') };
         }
       } else {
-        btns.push(h('button', { class: 'btn primary big', disabled: m.money < 0, onclick: () => act('endTurn') }, 'Sırayı devret', h('span', { class: 'kbd' }, 'Boşluk')));
+        slot.end = { label: 'Sırayı devret', disabled: m.money < 0, run: () => act('endTurn') };
       }
     } else if (s.current) {
       const c = player(s.current);
       msg.push(h('div', { class: 'msg' }, h('b', { style: { color: c.color } }, c.name), ' oynuyor'));
     }
-    btns.push(h('button', { class: 'btn', onclick: openTrade, title: 'Takas teklif et' }, icon('swap'), 'Takas'));
-    btns.push(h('button', {
-      class: m.money < 0 ? 'btn danger' : 'btn quiet',
-      onclick: () => confirm(m.money < 0 ? 'İflas etmek istediğine emin misin?' : 'Pes edersen tapuların bankaya döner. Emin misin?') && act('bankrupt'),
-    }, m.money < 0 ? 'İflas et' : 'Pes et'));
-    dock.replaceChildren(...msg, ...btns);
+    const now = performance.now();
+    const SLOTS = [['roll', 'cube', 'Zar at'], ['buy', 'home', 'Satın al'], ['skip', 'x', 'Alma'], ['end', 'next', 'Sırayı devret']];
+    const main = SLOTS.map(([key, ic, idle]) => {
+      const a = slot[key], on = !!a && !a.disabled;
+      // yeni açılan yuva kısa süre kilitli: hızlı el/çift tıklama bir sonraki adımı yanlışlıkla yapmasın
+      // aynı yuva yeni bir adım için açıldıysa (ör. çiftten sonra tekrar zar) kilit yeniden başlar
+      const sig = [s.turnNo, s.current, t.doubles, t.hasRolled, t.pendingBuy].join(':');
+      if (on && S.armSig[key] !== sig) { S.armed[key] = now + 550; S.armSig[key] = sig; }
+      if (!on) { S.armed[key] = 0; S.armSig[key] = null; }
+      const arming = on && S.armed[key] > now;
+      const el = h('button', {
+        class: `slot slot-${key}${on ? ' on' : ''}${arming ? ' arming' : ''}`, disabled: !on,
+        onclick: () => { if (on && performance.now() >= S.armed[key]) a.run(); },
+      }, icon(ic), h('span', null, a ? a.label : idle), on && key !== 'skip' ? h('span', { class: 'kbd' }, 'Boşluk') : null);
+      if (arming) setTimeout(() => el.classList.remove('arming'), S.armed[key] - now);
+      return el;
+    });
+    const side = [
+      h('button', { class: 'btn', onclick: openTrade, title: 'Takas teklif et' }, icon('swap'), 'Takas'),
+      h('button', {
+        class: m.money < 0 ? 'btn danger' : 'btn quiet',
+        onclick: () => confirm(m.money < 0 ? 'İflas etmek istediğine emin misin?' : 'Pes edersen tapuların bankaya döner. Emin misin?') && act('bankrupt'),
+      }, m.money < 0 ? 'İflas et' : 'Pes et'),
+    ];
+    dock.replaceChildren(
+      h('div', { class: 'dock-top' }, ...msg, ...ctx),
+      h('div', { class: 'dock-row' }, h('div', { class: 'slots' }, ...main), ...side));
     updateClocks();
   }
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || S.view !== 'game' || S.modal || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) return;
-    const b = $('#dock .btn.primary:not(:disabled)');
-    if (b) { e.preventDefault(); b.click(); }
+    const b = $('#dock .slot.on:not(.slot-skip)') || $('#dock .btn.primary:not(:disabled)');
+    if (b) { e.preventDefault(); if (!e.repeat) b.click(); }
   });
 
   function renderFeed() {
