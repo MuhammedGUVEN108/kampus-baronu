@@ -4,7 +4,7 @@
 //  durum (sahiplik, ev, ipotek, piyon yeri) istemciden okunur.
 // =====================================================================
 import * as T from './vendor/three.module.js';
-import { createPiece, disposePiece } from './miniatures.mjs';
+import { createPiece, disposePiece, loadGLB } from './miniatures.mjs';
 
 const FR = 0.42;                 // DOM tahtasındaki 1fr = 0.42 birim
 const TOTAL = 99.8;              // 13 + 9 × 8.2 + 13
@@ -939,6 +939,13 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   const ringSq = board.find((s) => s.type === 'transit' && /Ring/i.test(s.name));
   const ringBus = busModel(ringSq ? ringSq.color : '#1b3a8c', 'RİNG');
   world.add(ringBus);
+  // Blender'daki 41AT otobüsü gelince basit kutu otobüsün yerini alır (aynı boy: 3.4 birim)
+  loadGLB('./models/arac-41at.glb').then((model) => {
+    model.scale.setScalar(3.4 / 1.2);
+    model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    ringBus.clear();
+    ringBus.add(model);
+  }).catch(() => { /* model yoksa kutu otobüs kalır */ });
   const stopS = (() => { // ring durağının yol üzerindeki karşılığı
     if (!ringSq) return 0;
     const f = tileFrame(ringSq.i);
@@ -1344,6 +1351,10 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   // ---------- kamera ----------
   let mode = 'showcase', camMode = localStorage.getItem('kb_cam') === 'follow' ? 'follow' : 'overview';
   let yaw = 0, orbit = 0.6, cursor = null, hover = null, attachedMode = null;
+  // serbest kamera: eğim (sürükle yukarı/aşağı), yakınlık (tekerlek/iki parmak), kaydırma (sağ tık / Shift + sürükle)
+  let pitchAdj = 0, zoom = 1;
+  const pan = V();
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const camPos = V(0, 70, 70), camLook = V(0, 0, 0), wantPos = V(), wantLook = V();
   let snapCam = true;
   function setCamMode(m) {
@@ -1353,7 +1364,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     btnFollow.setAttribute('aria-pressed', String(m === 'follow'));
     btnOverview.classList.toggle('on', m === 'overview');
     btnFollow.classList.toggle('on', m === 'follow');
-    if (m === 'overview') yaw = 0;
+    if (m === 'overview') { yaw = 0; pitchAdj = 0; zoom = 1; pan.set(0, 0, 0); }
   }
   setCamMode(camMode);
   btnOverview.addEventListener('click', () => setCamMode('overview'));
@@ -1376,8 +1387,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     }
     const focusTile = cursor ?? null;
     if (camMode === 'overview' && focusTile == null) {
-      const pitch = 0.92, dist = fitDistance(27, pitch);
-      wantLook.set(0, 0, 1.5);
+      const pitch = clamp(0.92 + pitchAdj, 0.1, 1.53), dist = fitDistance(27, 0.92) * zoom;
+      wantLook.set(0, 0, 1.5).add(pan);
       wantPos.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist).add(wantLook);
       return;
     }
@@ -1392,8 +1403,9 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     }
     const dir = inward.clone().applyAxisAngle(V(0, 1, 0), yaw);
     const back = camera.aspect < 1 ? 13 : 10;
+    const pitch = clamp(Math.atan(0.78) + pitchAdj, 0.1, 1.53), rad = Math.hypot(back, back * 0.78) * zoom;
     wantLook.copy(target).addScaledVector(inward, -1.6).add(V(0, 1.2, 0));
-    wantPos.copy(target).addScaledVector(dir, back).add(V(0, back * 0.78, 0));
+    wantPos.copy(target).addScaledVector(dir, Math.cos(pitch) * rad).add(V(0, Math.sin(pitch) * rad, 0));
   }
 
   // ---------- etkileşim: dokun, sürükle, klavye ----------
@@ -1406,16 +1418,50 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     return hit ? hit.object.userData.tile : null;
   }
   let drag = null;
+  const touches = new Map();
+  let pinch = null;
+  const pinchInfo = () => {
+    const [a, b] = [...touches.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, y: (a.y + b.y) / 2 };
+  };
   canvas.addEventListener('pointerdown', (e) => {
     if (mode !== 'game') return;
-    drag = { x: e.clientX, y: e.clientY, moved: false, yaw0: yaw };
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { const p = pinchInfo(); pinch = { d0: p.d, y0: p.y, zoom0: zoom, pitch0: pitchAdj }; drag = null; return; }
+    drag = { x: e.clientX, y: e.clientY, moved: false, yaw0: yaw, pitch0: pitchAdj, pan0: pan.clone(),
+      panning: e.button === 2 || e.shiftKey };
   });
+  canvas.addEventListener('contextmenu', (e) => { if (mode === 'game') e.preventDefault(); });
+  canvas.addEventListener('wheel', (e) => {
+    if (mode !== 'game') return;
+    e.preventDefault();
+    zoom = clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.2, 2.6);
+  }, { passive: false });
+  const dropTouch = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  canvas.addEventListener('pointerup', dropTouch);
+  canvas.addEventListener('pointercancel', dropTouch);
   canvas.addEventListener('pointermove', (e) => {
     if (mode !== 'game') return;
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) { // iki parmak: aç-kapa yakınlaştırır, birlikte kaydırma eğer
+      const p = pinchInfo();
+      zoom = clamp(pinch.zoom0 * pinch.d0 / p.d, 0.2, 2.6);
+      pitchAdj = clamp(pinch.pitch0 + (p.y - pinch.y0) * 0.005, -0.85, 0.62);
+      return;
+    }
     if (drag && (e.buttons || e.pointerType === 'touch')) {
-      const dx = e.clientX - drag.x;
-      if (Math.abs(dx) > 8 || Math.abs(e.clientY - drag.y) > 8) drag.moved = true;
-      if (drag.moved) yaw = drag.yaw0 - dx * 0.006;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) drag.moved = true;
+      if (!drag.moved) return;
+      if (drag.panning) {
+        if (camMode !== 'overview') setCamMode('overview');
+        const k = 0.045 * zoom, c = Math.cos(yaw), sn = Math.sin(yaw);
+        pan.copy(drag.pan0).add(V(-dx * k * c - dy * k * sn, 0, dx * k * sn - dy * k * c));
+        pan.x = clamp(pan.x, -45, 45); pan.z = clamp(pan.z, -45, 45);
+      } else {
+        yaw = drag.yaw0 - dx * 0.006;
+        if (e.pointerType !== 'touch') pitchAdj = clamp(drag.pitch0 + dy * 0.005, -0.85, 0.62);
+      }
       return;
     }
     if (e.pointerType !== 'mouse') return;

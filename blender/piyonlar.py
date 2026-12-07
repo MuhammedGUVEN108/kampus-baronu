@@ -360,12 +360,12 @@ PIECES = [('bus', bus), ('train', metro),
           ('treeStar', tree), ('coffee', cup), ('star', star), ('cap', cap)]
 
 # ------------------------------------------------------------------ çalıştır
-def export(p, key):
+def export(p, key, name=None):
     bpy.ops.object.select_all(action='DESELECT')
     p.select_set(True)
     for c in p.children_recursive:
         c.select_set(True)
-    path = os.path.join(OUT, 'piyon-%s.glb' % key)
+    path = os.path.join(OUT, name or 'piyon-%s.glb' % key)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True,
                               export_apply=True, export_yup=True)
     tris = 0
@@ -449,6 +449,15 @@ def main():
         build(p)
         export(p, key)
         roots.append(p)
+    # kampüs halkasında dönen 41AT: tabansız, tekerlekler y=0'a oturur
+    ring = root('arac-41at')
+    bus(ring)
+    for c in ring.children:
+        c.location.z -= 0.11
+    export(ring, '41at', 'arac-41at.glb')
+    if '--render' in ARGS:
+        for o in [ring, *ring.children_recursive]:
+            o.hide_render = True
     if '--render' in ARGS:
         showcase(roots)
 

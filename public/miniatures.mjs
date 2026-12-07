@@ -6,11 +6,12 @@ const MODEL_KEYS = new Set(['bus', 'train', 'treeStar', 'coffee', 'star', 'cap']
 const models = new Map();
 let loader = null;
 let modelVersion = 0; // her model değişiminde artar; çizimi tetikler
+export function loadGLB(url) {
+  loader ??= import('./vendor/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader());
+  return loader.then((l) => l.loadAsync(url)).then((g) => g.scene);
+}
 function loadModel(key) {
-  if (!models.has(key)) {
-    loader ??= import('./vendor/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader());
-    models.set(key, loader.then((l) => l.loadAsync(`./models/piyon-${key}.glb`)).then((g) => g.scene).catch(() => null));
-  }
+  if (!models.has(key)) models.set(key, loadGLB(`./models/piyon-${key}.glb`).catch(() => null));
   return models.get(key);
 }
 function swapInModel(group, key, color) {
