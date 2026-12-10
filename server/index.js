@@ -8,7 +8,7 @@ const { Game, GameError } = require('./game');
 const B = require('./board');
 
 const PORT = Number(process.env.PORT) || 3000;
-const PUBLIC = path.join(__dirname, '..', 'public');
+const PUBLIC = path.join(__dirname, '..', process.argv.includes('--pages') ? '_site' : 'public');
 const THREE_BUILD = path.dirname(require.resolve('three'));
 const THREE_FILES = new Map([
   ['/vendor/three.module.js', path.join(THREE_BUILD, 'three.module.js')],

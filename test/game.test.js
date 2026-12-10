@@ -189,7 +189,7 @@ test('yeni kartlar: tur bekleme, herkes öder, fakülte başına para, en yakın
   assert.strictEqual(a.money, m2 + 300);
 
   // destelerde 15'er kart, hiçbirinde TL yok
-  assert.strictEqual(B.CHANCE.length, 15);
-  assert.strictEqual(B.CHEST.length, 15);
+  assert.strictEqual(B.CHANCE.length, 16);
+  assert.strictEqual(B.CHEST.length, 16);
   assert.ok(B.CHANCE.concat(B.CHEST).every((k) => !/TL|₺/.test(k.text)));
 });

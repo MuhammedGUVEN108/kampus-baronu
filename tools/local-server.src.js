@@ -1,6 +1,6 @@
 // =====================================================================
 //  Kampüs Baronu — tarayıcı içi sunucu (GitHub Pages sürümü)
-//  server/index.js'in yalnızca test masası kısmını taklit eder: oyun motoru
+//  Tek kişilik oyun ve test masasını yönetir: oyun motoru
 //  (server/game.js) aynen tarayıcıda çalışır, socket.io yerine bu nesne konur.
 //  tools/pages.js bu dosyayı board.js + game.js ile birleştirip local-server.js yapar.
 // =====================================================================
@@ -33,7 +33,7 @@ const listeners = {};
 const fire = (event, data) => (listeners[event] || []).slice().forEach((fn) => fn(data));
 function broadcast() {
   save();
-  const state = room.game.publicState();
+  const state = structuredClone(room.game.publicState());
   setTimeout(() => fire('state', state), 0);
 }
 function newCode() {
@@ -42,22 +42,24 @@ function newCode() {
 }
 function needRoom() { if (!room) throw new GameError('Bir masada değilsin'); }
 
+function startLocal({ name, token, bots }, test) {
+  const n = Number.isInteger(bots) ? Math.min(5, Math.max(1, bots)) : 3;
+  const game = new Game(newCode());
+  game.test = test;
+  game.solo = !test;
+  const pid = uuid();
+  game.addPlayer(pid, name);
+  for (let k = 0; k < n; k++) game.addPlayer(uuid(), BOT_NAMES[k]);
+  game.act(pid, 'start');
+  room = { game, tokens: new Map([[token, pid]]), ownerPid: pid };
+  me = pid;
+  broadcast();
+  return { code: game.code, playerId: pid };
+}
+
 const handlers = {
-  createTest({ name, bots }) {
-    const n = Math.min(5, Math.max(1, Number(bots) || 3));
-    const game = new Game(newCode());
-    game.test = true;
-    const pid = uuid();
-    game.addPlayer(pid, name || 'Test');
-    for (let k = 0; k < n; k++) game.addPlayer(uuid(), BOT_NAMES[k]);
-    game.act(pid, 'start');
-    room = { game, tokens: new Map(), ownerPid: pid };
-    room.tokens.set(this.token, pid);
-    me = pid;
-    broadcast();
-    return { code: game.code, playerId: pid };
-  },
-  create() { throw new GameError('Bu sürümde yalnızca test masası var. Aşağıdaki "Test masası kur" ile başla.'); },
+  createTest(data) { return startLocal(data, true); },
+  createSolo(data) { return startLocal(data, false); },
   join({ code, token }) {
     code = String(code || '').toUpperCase().trim();
     const pid = room && room.game.code === code && room.tokens.get(token);
@@ -96,7 +98,7 @@ const socket = {
     try {
       if (!fn) throw new GameError('Bu sürümde desteklenmiyor');
       const d = data && typeof data === 'object' ? data : {};
-      out = { ok: true, ...(fn.call({ token: d.token }, d) || {}) };
+      out = { ok: true, ...(fn(d) || {}) };
     } catch (e) {
       if (!(e instanceof GameError)) console.error(e);
       out = { ok: false, error: e instanceof GameError ? e.message : 'Beklenmeyen hata' };

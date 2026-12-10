@@ -751,6 +751,7 @@ class Game {
       standings: this.standings,
       lastCard: this.lastCard,
       test: !!this.test,
+      solo: !!this.solo,
       forcedDice: this.test ? this.forcedDice || null : null,
       lastDice: this.lastDice || null,
       version: this.version,

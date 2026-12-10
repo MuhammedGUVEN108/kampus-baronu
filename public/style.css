@@ -571,7 +571,7 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 .cell .tile-effect.auction { color: #5d420f; background: #ffdc79; }
 @keyframes tile-stamp { 0% { opacity: 0; transform: scale(1.35); } 18%, 64% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.94); } }
 
-.purchase-confirmation { position: absolute; z-index: 24; top: 50%; left: 50%; width: min(52%, 224px); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; padding: 12px 8px; color: #292017; background: #fff5d8; border: 2px solid #292017; border-top: 7px solid var(--deed-color); border-radius: 9px; box-shadow: 0 8px 20px #12101888; pointer-events: none; font-size: clamp(12px, 2.5vw, 16px); text-align: center; animation: deed-arrive .28s ease-out both; }
+.table > .purchase-confirmation { position: absolute; z-index: 3; top: 32%; left: 50%; width: min(52%, 224px); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; padding: 12px 8px; color: #292017; background: #fff5d8; border: 2px solid #292017; border-top: 7px solid var(--deed-color); border-radius: 9px; box-shadow: 0 8px 20px #12101888; pointer-events: none; font-size: clamp(12px, 2.5vw, 16px); text-align: center; animation: deed-arrive .28s ease-out both; }
 .purchase-confirmation > .i { width: 24px; height: 24px; }
 .purchase-stamp { margin-top: 4px; padding: 2px 6px; border: 2px solid currentColor; border-radius: 3px; color: #9c3034; font-weight: 800; text-transform: uppercase; transform: rotate(-7deg); animation: deed-stamp .3s .18s ease-out both; }
 @keyframes deed-arrive { from { opacity: 0; transform: translate(-50%, -43%) scale(.92); } }
@@ -671,7 +671,6 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 .game.campus .table { background: #cfe2f0; box-shadow: none; }
 .game.campus .board { visibility: hidden; }
 .game.campus .miniatures-canvas, .game.campus #viewBtn { display: none; }
-.table > .purchase-confirmation { visibility: visible; }
 .campus-hud { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .campus-cam { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(10, 16, 38, .74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .campus-cam .btn { border: 0; border-radius: 9px; color: #dfe5ff; background: transparent; }

@@ -1,5 +1,5 @@
 // GitHub Pages için statik site üretir: npm run pages -> _site/
-// Çok oyunculu sunucu yok; oyun motoru tarayıcıda çalışır (tools/local-server.src.js), yalnız test masası.
+// Çok oyunculu sunucu yok; oyun motoru tarayıcıda çalışır (tools/local-server.src.js), botlu oyun ve test masası.
 const fs = require('fs');
 const path = require('path');
 

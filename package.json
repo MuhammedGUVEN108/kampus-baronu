@@ -10,7 +10,8 @@
     "test": "node --test \"test/*.test.js\"",
     "test-modu": "node server/index.js --test",
     "rehber": "node tools/rehber.js",
-    "pages": "node tools/pages.js"
+    "pages": "node tools/pages.js",
+    "preview": "npm run pages && node server/index.js --pages"
   },
   "engines": {
     "node": ">=18"

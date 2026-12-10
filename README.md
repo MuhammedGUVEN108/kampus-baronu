@@ -31,6 +31,14 @@ npm test           # kural testleri + 300 bot oyunu + 120 eşzamanlı istemci te
 
 Aynı bilgisayarda iki oyuncu denemek için bir pencereyi normal, diğerini gizli sekmede aç.
 
+## Tarayıcıda botlarla oyna
+
+`npm run preview` komutuyla statik derlemeyi oluştur ve `http://localhost:3000`
+adresinde önizle. **Botlarla oyna** düğmesi 1–5 botla
+tek kişilik masa kurar. Sayfa yenilendiğinde oyun aynı tarayıcıda devam eder.
+
+Arkadaşlarınla oda kodu üzerinden oynamak için Node.js sunucusunu kullan.
+
 ## Test modu (tek başına her özelliği deneme)
 
 ```bash
