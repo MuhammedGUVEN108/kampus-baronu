@@ -30,6 +30,23 @@ test('sıra dışı oyuncu zar atamaz, kurucu dışı başlatamaz', () => {
   assert.throws(() => g.act(other.id, 'roll'), /Sıra sende değil/);
 });
 
+test('çok oyunculu masada tapu boşta bırakılabilir veya açık artırmaya çıkarılabilir', () => {
+  const g = setup(2);
+  g.production = true;
+  const p = g.cur();
+  g.turn.pendingBuy = 1;
+  g.turn.hasRolled = true;
+  g.act(p.id, 'decline', { auction: false });
+  assert.strictEqual(g.props[1].owner, null);
+  assert.strictEqual(g.turn.pendingBuy, null);
+  assert.strictEqual(g.auction, null);
+  g.act(p.id, 'endTurn');
+
+  g.turn.pendingBuy = 3;
+  g.act(g.cur().id, 'decline');
+  assert.strictEqual(g.auction.i, 3);
+});
+
 test('kira, set ikiye katlama ve ev kurma', () => {
   const g = setup(2);
   const [a, b] = g.players;

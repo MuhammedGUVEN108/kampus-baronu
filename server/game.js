@@ -137,7 +137,7 @@ class Game {
       case 'start': this.start(p); break;
       case 'roll': this.roll(p); break;
       case 'buy': this.buy(p); break;
-      case 'decline': this.decline(p); break;
+      case 'decline': this.decline(p, data.auction !== false); break;
       case 'endTurn': this.endTurn(p); break;
       case 'payJail': this.payJail(p); break;
       case 'useJailCard': this.useJailCard(p); break;
@@ -382,13 +382,13 @@ class Game {
     this.turn.pendingBuy = null;
     this.addLog(`${p.name}, ${sq.name} aldı (${sq.price} YL)`, { kind: 'purchase', i });
   }
-  decline(p) {
+  decline(p, auction = true) {
     this.requireTurn(p);
     const i = this.turn.pendingBuy;
     if (i == null) fail('Satın alınacak bir yer yok');
     this.turn.pendingBuy = null;
     this.addLog(`${p.name}, ${B.BOARD[i].name} almadı`);
-    if (this.production) {
+    if (this.production && auction) {
       this.auction = { i, amount: 0, bidder: null, endsAt: Date.now() + 20_000 };
       this.addLog(`${B.BOARD[i].name} açık artırmaya çıktı`);
     }

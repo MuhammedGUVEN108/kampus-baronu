@@ -759,7 +759,10 @@
         msg.push(h('div', { class: 'msg' }, h('b', null, sq.name), ' sahipsiz.'));
         slot.buy = { label: `Satın al · ${fmt(sq.price)}`, disabled: m.money < sq.price, run: () => act('buy') };
         ctx.push(h('button', { class: 'btn sm', onclick: () => openDeed(sq.i) }, 'Tapuya bak'));
-        slot.skip = { label: s.test || s.solo ? 'Alma' : 'Artırmaya bırak', run: () => act('decline') };
+        slot.skip = { label: 'Boşta bırak', run: () => act('decline', { auction: false }) };
+        if (!s.test && !s.solo) {
+          ctx.push(h('button', { class: 'btn sm', onclick: () => act('decline') }, 'Açık artırmaya çıkar'));
+        }
       } else if (!t.hasRolled) {
         if (m.inJail) {
           msg.push(h('div', { class: 'msg' }, `Disiplin Kurulu'ndasın (${m.jailTurns}/3). Çift atarsan çıkarsın.`));
