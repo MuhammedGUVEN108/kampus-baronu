@@ -561,7 +561,10 @@
               disabled: !!holder && !selected, 'aria-pressed': String(selected),
               title: holder && !selected ? `${holder.name} seçti` : label,
               onclick: () => { if (!selected) act('choosePawn', { index }); } },
-              h('span', { class: 'pawn-preview' }, pawnModel(key)), h('span', null, label));
+              h('span', { class: 'pawn-preview', 'aria-hidden': 'true' },
+                h('img', { src: `./models/piyon-${key}.png`, alt: '', width: 192, height: 192,
+                  onerror: (event) => event.target.replaceWith(pawnModel(key)) })),
+              h('span', null, label));
           })),
         isHost
           ? h('button', { class: 'btn primary big', style: { width: '100%' }, disabled: s.players.length < 2, onclick: () => act('start') },

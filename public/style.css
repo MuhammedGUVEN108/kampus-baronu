@@ -557,7 +557,7 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 
 .pawn-picker { margin: 12px 0; min-width: 0; padding: 8px; border: 1px solid #626e99; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr)); gap: 6px; }
 .pawn-picker legend { padding: 0 6px; }
-.pawn-choice { min-height: 48px; white-space: normal; padding: 6px; font-size: .78rem; }
+.pawn-choice { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; white-space: normal; padding: 6px; font-size: .78rem; text-align: center; }
 .pawn-choice[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .pawn-badge { color: #10152a; background: #fff4d8; box-shadow: inset 0 0 0 2px var(--pc); }
 .pawn-symbol { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); display: grid; place-items: center; width: max(16px, calc(var(--u) * 3)); aspect-ratio: 1; background: #fff4d8; color: #10152a; border: 2px solid var(--pc); border-radius: 25%; box-shadow: 0 1px 2px #17181c; }
@@ -581,7 +581,8 @@ label.lbl { display: block; font-size: .85rem; color: var(--dim); margin: 0 0 6p
 /* Kampüs maketleri: renkli taban oyuncuyu, biçim piyon seçimini gösterir. */
 .pawn-model { position: absolute; left: 50%; bottom: 12%; width: max(19px, calc(var(--u) * 4.6)); aspect-ratio: 1; transform: translateX(-50%); transform-style: preserve-3d; pointer-events: none; }
 .pawn-model > span, .pawn-model > svg { position: absolute; display: block; }
-.pawn-preview { position: relative; display: block; width: 32px; height: 29px; flex: none; }
+.pawn-preview { position: relative; display: block; width: 64px; height: 64px; flex: none; }
+.pawn-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pawn-preview .pawn-model { width: 31px; }
 .pawn-body { transform-style: preserve-3d; }
 .model-bus { --paint: #3486bd; --shade: #174d81; --roof: #c0daf0; }
