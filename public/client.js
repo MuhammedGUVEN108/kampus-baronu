@@ -750,7 +750,7 @@
       return;
     }
     if (s.turnDeadline) msg.push(clockLabel('Sıra süresi', s.turnDeadline));
-    // Üç sabit yuva: her eylemin kendi yeri ve rengi var; sırası gelmeyen sönük durur, kaybolmaz.
+    // Dört sabit yuva: her eylemin kendi yeri ve rengi var; sırası gelmeyen sönük durur, kaybolmaz.
     const ctx = [];
     const slot = { roll: null, buy: null, skip: null, end: null };
     if (mine) {
@@ -773,7 +773,8 @@
           if (t.doubles > 0) msg.push(h('div', { class: 'msg' }, 'Çift attın, bir daha at.'));
           slot.roll = { label: 'Zar at', disabled: m.money < 0, run: () => act('roll') };
         }
-      } else {
+      }
+      if (t.hasRolled) {
         slot.end = { label: 'Sırayı devret', disabled: m.money < 0, run: () => act('endTurn') };
       }
     } else if (s.current) {
@@ -782,6 +783,7 @@
     }
     const now = performance.now();
     const SLOTS = [['roll', 'cube', 'Zar at'], ['buy', 'home', 'Satın al'], ['skip', 'x', 'Alma'], ['end', 'next', 'Sırayı devret']];
+    const spaceSlot = SLOTS.find(([key]) => key !== 'skip' && slot[key] && !slot[key].disabled)?.[0];
     const main = SLOTS.map(([key, ic, idle]) => {
       const a = slot[key], on = !!a && !a.disabled;
       // yeni açılan yuva kısa süre kilitli: hızlı el/çift tıklama bir sonraki adımı yanlışlıkla yapmasın
@@ -793,7 +795,7 @@
       const el = h('button', {
         class: `slot slot-${key}${on ? ' on' : ''}${arming ? ' arming' : ''}`, disabled: !on,
         onclick: () => { if (on && performance.now() >= S.armed[key]) a.run(); },
-      }, icon(ic), h('span', null, a ? a.label : idle), on && key !== 'skip' ? h('span', { class: 'kbd' }, 'Boşluk') : null);
+      }, icon(ic), h('span', null, a ? a.label : idle), key === spaceSlot ? h('span', { class: 'kbd' }, 'Boşluk') : null);
       if (arming) setTimeout(() => el.classList.remove('arming'), S.armed[key] - now);
       return el;
     });

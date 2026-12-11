@@ -36,11 +36,11 @@ test('çok oyunculu masada tapu boşta bırakılabilir veya açık artırmaya ç
   const p = g.cur();
   g.turn.pendingBuy = 1;
   g.turn.hasRolled = true;
-  g.act(p.id, 'decline', { auction: false });
+  g.act(p.id, 'endTurn');
   assert.strictEqual(g.props[1].owner, null);
   assert.strictEqual(g.turn.pendingBuy, null);
   assert.strictEqual(g.auction, null);
-  g.act(p.id, 'endTurn');
+  assert.notStrictEqual(g.cur().id, p.id);
 
   g.turn.pendingBuy = 3;
   g.act(g.cur().id, 'decline');

@@ -220,8 +220,8 @@ class Game {
     this.requireTurn(p);
     const t = this.turn;
     if (!t.hasRolled) fail('Önce zar atmalısın');
-    if (t.pendingBuy != null) fail('Önce satın alma kararını ver');
     if (p.money < 0) fail('Bakiyen eksi: ev sat, ipotek et ya da iflas et');
+    if (t.pendingBuy != null) this.decline(p, false);
     this.nextTurn();
   }
 
@@ -452,7 +452,7 @@ class Game {
         else this.act(p.id, 'bankrupt');
       } else if (pendingBuy != null) {
         if (p.money - B.BOARD[pendingBuy].price >= 300) this.act(p.id, 'buy');
-        else this.act(p.id, 'decline');
+        else this.act(p.id, 'decline', { auction: false });
       } else if (hasRolled) {
         this.act(p.id, 'endTurn');
         return;
