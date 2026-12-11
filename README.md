@@ -1,4 +1,4 @@
-# Kampüs Baronu · YTÜ
+# Yıldızpoly · YTÜ
 
 Yıldız Teknik Üniversitesi öğrencileri için tarayıcıda, arkadaş gruplarıyla oynanan
 çok oyunculu emlak ticareti oyunu. Kayıt yok: biri oda kurar, linki paylaşır, 2–6 kişi oynar.

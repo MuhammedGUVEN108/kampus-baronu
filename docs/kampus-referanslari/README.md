@@ -1,4 +1,4 @@
-# Kampüs referansları — Kampüs Baronu tahtası
+# Kampüs referansları — Yıldızpoly tahtası
 
 Bu klasör, `server/board.js` içindeki karelerin gerçek YTÜ karşılıklarına ait
 **kaynak bağlantılarını** ve 3B modellerin (`public/campus.mjs`) neye dayandığını tutar.

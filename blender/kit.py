@@ -1,4 +1,4 @@
-"""Kampüs Baronu Blender betikleri için ortak araçlar.
+"""Yıldızpoly Blender betikleri için ortak araçlar.
 
 Eksenler: Blender'da +X sağ, +Z yukarı; glTF'e çıkarken Y yukarı olur ve Blender -Y yönü
 three.js'te +Z'ye döner. Bu yüzden binaların ÖN yüzü Blender'da -Y'ye bakar.

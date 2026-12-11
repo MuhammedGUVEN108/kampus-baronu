@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================
-//  KAMPÜS BARONU — YTÜ tahtası
+//  Yıldızpoly — YTÜ tahtası
 //  Yerelleştirme için düzenlenecek TEK dosya burası: kare adları, fiyatlar,
 //  kiralar ve kart metinleri. Kare sayısı 40 kalmalı; köşe kareleri
 //  (0 başlangıç, 10 disiplin, 20 mola, 30 disipline git) yerinde durmalı.

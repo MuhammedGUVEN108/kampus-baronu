@@ -1,4 +1,4 @@
-"""Kampüs Baronu — 6 piyonun Blender modeli.
+"""Yıldızpoly — 6 piyonun Blender modeli.
 
 Çalıştır:  blender --background --factory-startup --python blender/piyonlar.py -- [--render]
 Çıktı:     public/models/piyon-<anahtar>.glb  (+ --render ile blender/onizleme/piyonlar.png)

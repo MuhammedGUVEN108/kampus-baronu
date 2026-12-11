@@ -556,7 +556,7 @@ class Game {
     if (alive.length <= 1) {
       this.phase = 'ended';
       this.winner = alive[0] ? alive[0].id : null;
-      this.addLog(`🏆 Oyun bitti! Kampüs Baronu: ${alive[0] ? alive[0].name : '—'}`);
+      this.addLog(`🏆 Oyun bitti! Kazanan: ${alive[0] ? alive[0].name : '—'}`);
       return;
     }
     if (wasCurrent) this.nextTurn();

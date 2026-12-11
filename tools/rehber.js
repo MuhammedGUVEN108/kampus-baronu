@@ -113,7 +113,7 @@ const deckTable = (title, classic, cards) => `
 const today = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const html = `<!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>Kampüs Baronu — Oyun Rehberi</title>
+<html lang="tr"><head><meta charset="utf-8"><title>Yıldızpoly — Oyun Rehberi</title>
 <style>
   @page { size: A4; margin: 14mm 13mm 16mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -157,37 +157,37 @@ const html = `<!DOCTYPE html>
 </style></head>
 <body><main>
 <header class="cover">
-  <div><h1>Kampüs Baronu</h1>
-  <p>Oyun rehberi: tahta, tapular, kartlar ve kurallar. Her tabloda solda klasik İstanbul Monopoly’deki karşılığı, sağda Kampüs Baronu’ndaki hali yazar.</p></div>
+  <div><h1>Yıldızpoly</h1>
+  <p>Oyun rehberi: tahta, tapular, kartlar ve kurallar. Her tabloda solda klasik İstanbul Monopoly’deki karşılığı, sağda Yıldızpoly’deki karşılığı yazar.</p></div>
   <div class="meta">Yıldız Teknik sürümü<br>${today}</div>
 </header>
 
-<h2>Terimler <small>klasik oyun → Kampüs Baronu</small></h2>
-<table><thead><tr><th>İstanbul Monopoly</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody>
+<h2>Terimler <small>klasik oyun → Yıldızpoly</small></h2>
+<table><thead><tr><th>İstanbul Monopoly</th><th class="arrow"></th><th>Yıldızpoly</th></tr></thead><tbody>
 ${terms.map(([a, b]) => `<tr><td class="left">${esc(a)}</td><td class="arrow">→</td><td><b>${b}</b></td></tr>`).join('')}
 </tbody></table>
 
 <h2>Renk grupları <small>22 mülk, 8 set</small></h2>
-<table class="groups"><thead><tr><th>Renk</th><th>İstanbul Monopoly</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody>${groupRows}</tbody></table>
+<table class="groups"><thead><tr><th>Renk</th><th>İstanbul Monopoly</th><th class="arrow"></th><th>Yıldızpoly</th></tr></thead><tbody>${groupRows}</tbody></table>
 
 <h2 class="page-break">Tahta, kare kare <small>BAŞLA’dan başlayıp saat yönünün tersine</small></h2>
-<table class="tight"><thead><tr><th class="n">#</th><th>İstanbul Monopoly</th><th class="arrow"></th><th>Kampüs Baronu</th><th>Tür</th><th class="r">Fiyat</th></tr></thead>
+<table class="tight"><thead><tr><th class="n">#</th><th>İstanbul Monopoly</th><th class="arrow"></th><th>Yıldızpoly</th><th>Tür</th><th class="r">Fiyat</th></tr></thead>
 <tbody>${boardRows}</tbody></table>
 
 <h2 class="page-break">Tapular ve kiralar <small>tutarlar YL</small></h2>
 <p class="note">“Set” sütunu: bir grubun bütün yerleri aynı oyuncudaysa ve üzerlerinde bina yoksa arsa kirası iki katına çıkar. “Bina” bir ev ya da otel kurma bedelidir. İpotekli yerden kira alınmaz.</p>
-<table class="rent"><thead><tr><th>İstanbul</th><th>Kampüs Baronu</th><th class="r">Fiyat</th><th class="r">Arsa</th><th class="r">Set</th>
+<table class="rent"><thead><tr><th>İstanbul</th><th>Yıldızpoly</th><th class="r">Fiyat</th><th class="r">Arsa</th><th class="r">Set</th>
 <th class="r">1 ev</th><th class="r">2 ev</th><th class="r">3 ev</th><th class="r">4 ev</th><th class="r">Otel</th><th class="r">Bina</th><th class="r">İpotek</th></tr></thead>
 <tbody>${rentRows}</tbody></table>
 
 <div class="two">
 <div><h3>Hatlar <span class="sub">her biri ${yl(200)}, ipotek ${yl(100)}</span></h3>
-<table><thead><tr><th>İstanbul</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody>
+<table><thead><tr><th>İstanbul</th><th class="arrow"></th><th>Yıldızpoly</th></tr></thead><tbody>
 ${transit.map((s) => `<tr><td class="left">${esc(IST[s.i])}</td><td class="arrow">→</td><td>${swatch(s)}<b>${esc(s.name)}</b></td></tr>`).join('')}
 </tbody></table>
 <table><tbody>${[1, 2, 3, 4].map((k) => `<tr><td>${k} hattın varsa</td><td class="r">${yl(25 * 2 ** (k - 1))}</td></tr>`).join('')}</tbody></table></div>
 <div><h3>Hizmetler <span class="sub">her biri ${yl(150)}, ipotek ${yl(75)}</span></h3>
-<table><thead><tr><th>İstanbul</th><th class="arrow"></th><th>Kampüs Baronu</th></tr></thead><tbody>
+<table><thead><tr><th>İstanbul</th><th class="arrow"></th><th>Yıldızpoly</th></tr></thead><tbody>
 ${utils.map((s) => `<tr><td class="left">${esc(IST[s.i])}</td><td class="arrow">→</td><td><b>${esc(s.name)}</b></td></tr>`).join('')}
 </tbody></table>
 <table><tbody><tr><td>Tek hizmetin varsa</td><td class="r">zar toplamı × 4</td></tr><tr><td>İkisi de sendeyse</td><td class="r">zar toplamı × 10</td></tr></tbody></table></div>
@@ -212,12 +212,12 @@ ${deckTable('Kampüs Dedikodusu', 'Kamu Fonu', B.CHEST)}
   <li><b>Kartlar.</b> Rektörlük Duyurusu ve Kampüs Dedikodusu karelerinde ilgili desteden kart çekilir ve hemen uygulanır. “Tur bekle” kartı çeken oyuncunun sırası o kadar kez atlanır; o tur çift atmış olsa bile tekrar atamaz.</li>
   <li><b>Takas.</b> Sırası gelmese de her oyuncu bir başkasına tapu ve para karışık takas teklifi yapabilir. Setinde bina bulunan yerler, binalar satılmadan takas edilemez.</li>
   <li><b>Borç ve iflas.</b> Ödeyemediğin borç bakiyeni eksiye düşürür. Bina satarak ya da ipotek ederek borcu kapatmazsan sıranı bitiremezsin. Kapatamazsan iflas edersin: borçluysan mülklerin alacaklına, bankaya borçluysan bankaya geçer.</li>
-  <li><b>Kazanan.</b> Diğer herkes iflas edince ayakta kalan son oyuncu Kampüs Baronu olur.</li>
+  <li><b>Kazanan.</b> Diğer herkes iflas edince ayakta kalan son oyuncu oyunu kazanır.</li>
 </ol>
 
 <div class="box"><b>Klasik oyundan farkları:</b> açık artırma yok; Ücretsiz Otopark’ta (Orta Bahçe) para toplanmaz; “tur bekle”, “herkes bankaya öder”, “fakülte başına para” ve “en yakın rakip fakülte” kartları bu oyuna özgüdür; para birimi YL.</div>
 
-<footer>İstanbul Monopoly kare adları için kaynak: github.com/mubatu/monopoly (data/board.istanbul.json). Monopoly, Hasbro’nun tescilli markasıdır; Kampüs Baronu onunla bağlantısı olmayan bağımsız bir öğrenci projesidir. Bu rehber oyunun kendi verisinden otomatik üretildi (tools/rehber.js).</footer>
+<footer>İstanbul Monopoly kare adları için kaynak: github.com/mubatu/monopoly (data/board.istanbul.json). Monopoly, Hasbro’nun tescilli markasıdır; Yıldızpoly onunla bağlantısı olmayan bağımsız bir öğrenci projesidir. Bu rehber oyunun kendi verisinden otomatik üretildi (tools/rehber.js).</footer>
 </main></body></html>`;
 
 const out = path.join(__dirname, '..', 'docs', 'oyun-rehberi.html');

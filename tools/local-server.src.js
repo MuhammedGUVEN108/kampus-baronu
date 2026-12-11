@@ -1,5 +1,5 @@
 // =====================================================================
-//  Kampüs Baronu — tarayıcı içi sunucu (GitHub Pages sürümü)
+//  Yıldızpoly — tarayıcı içi sunucu (GitHub Pages sürümü)
 //  Tek kişilik oyun ve test masasını yönetir: oyun motoru
 //  (server/game.js) aynen tarayıcıda çalışır, socket.io yerine bu nesne konur.
 //  tools/pages.js bu dosyayı board.js + game.js ile birleştirip local-server.js yapar.

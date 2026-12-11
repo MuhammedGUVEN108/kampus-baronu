@@ -1,5 +1,5 @@
 // =====================================================================
-//  Kampüs Baronu — 3B Davutpaşa kampüsü (stilize yorum)
+//  Yıldızpoly — 3B Davutpaşa kampüsü (stilize yorum)
 //  Oyun kuralı içermez: tahtanın 40 karesi kampüsün yürüyüş aksıdır,
 //  durum (sahiplik, ev, ipotek, piyon yeri) istemciden okunur.
 // =====================================================================

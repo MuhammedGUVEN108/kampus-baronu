@@ -1,4 +1,4 @@
-"""Kampüs Baronu — mülk binaları, ev ve otel.
+"""Yıldızpoly — mülk binaları, ev ve otel.
 
 Çalıştır:  blender --background --factory-startup --python blender/binalar.py -- [--render]
 Çıktı:     public/models/bina-<kare>.glb, ev.glb, otel.glb (+ --render ile blender/onizleme/binalar.png)

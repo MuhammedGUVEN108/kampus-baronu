@@ -369,7 +369,7 @@ setInterval(() => {
 }, 500).unref();
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`Kampüs Baronu http://localhost:${PORT} adresinde`));
+  server.listen(PORT, () => console.log(`Yıldızpoly http://localhost:${PORT} adresinde`));
 }
 
 module.exports = { server, io, rooms };

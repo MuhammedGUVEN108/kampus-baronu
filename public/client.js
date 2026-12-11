@@ -461,7 +461,7 @@
     return h('div', { class: 'hero' },
       h('div', { class: 'hero-copy' },
         h('div', { class: 'brand' }, icon('star'), 'Yıldız Teknik sürümü'),
-        h('h1', null, 'Kampüs Baronu'),
+        h('h1', null, 'Yıldızpoly'),
         left),
       // WebGL varsa gündüz kampüsü arka planda döner; yoksa eski dönen tahta
       h('div', { class: 'preview-stage' + (campus ? ' campus-live' : ''), 'aria-hidden': 'true' }, campus ? null : buildBoard(false)));
@@ -534,7 +534,7 @@
     const s = st(), isHost = s.hostId === S.me, link = `${location.origin}${location.pathname}?oda=${s.code}`;
     const share = async () => {
       try {
-        if (navigator.share) await navigator.share({ title: 'Kampüs Baronu', text: 'Kampüs Baronu masama gel', url: link });
+        if (navigator.share) await navigator.share({ title: 'Yıldızpoly', text: 'Yıldızpoly’de masama gel', url: link });
         else { await navigator.clipboard.writeText(link); toast('Davet linki kopyalandı'); }
       } catch (_) { /* vazgeçildi */ }
     };
@@ -598,7 +598,7 @@
     $('#app').replaceChildren(h('div', { class: 'game' + (S.flat ? ' flat' : '') },
       h('section', { class: 'stage' },
         h('header', { class: 'topbar' },
-          h('div', { class: 'brand' }, icon('star'), h('span', { class: 'bt' }, 'Kampüs Baronu')),
+          h('div', { class: 'brand' }, icon('star'), h('span', { class: 'bt' }, 'Yıldızpoly')),
           h('div', { class: 'room' }, 'Masa ', h('b', null, st().code)),
           h('div', { class: 'sp' }),
           campusBtn,
@@ -654,7 +654,7 @@
       h('h2', null, winner ? winner.name : s.standings?.length ? 'Berabere' : 'Oyun bitti'),
       s.standings ? h('ol', null, ...s.standings.map(({ id, total }) =>
         h('li', null, `${player(id).name} · ${fmt(total)}`))) : null,
-      h('p', { class: 'dim' }, winner ? (winner.id === S.me ? 'Kampüsün yeni baronu sensin.' : 'Kampüsün yeni baronu oldu.') : ''),
+      h('p', { class: 'dim' }, winner ? (winner.id === S.me ? 'Oyunu kazandın.' : 'Oyunu kazandı.') : ''),
       h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: leaveRoom }, 'Yeni masa kur')))) : '');
     if (S.modal && S.modal.type === 'deed') renderDeed();
     if (campus) campus.sync();
