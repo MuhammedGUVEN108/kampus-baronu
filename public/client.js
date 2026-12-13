@@ -32,6 +32,17 @@
 
   // Lucide tarzı çizgi ikonlar (sabit içerik)
   const ICON = {
+    tune:'<path d="M3 6h4m4 0h10M3 18h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="18" r="2"/>',
+    cat:'<path d="M3 12 4 3l5 4h6l5-4 1 9q0 9-9 9t-9-9Z"/><path d="M8 12h.1m7.9 0h.1M11 15l1 1 1-1M6 16l-5 1m17-1 5 1"/>',
+    plane:'<path d="m2 14 8-5 1-6q1-3 2 0l1 6 8 5v2l-8-2v4l2 3H8l2-3v-4l-8 2Z"/>',
+    book:'<path d="M2 5q6-2 10 1 4-3 10-1v15q-6-2-10 0-4-2-10 0ZM12 6v14M5 9l4 1m-4 3 4 1"/>',
+    bowl:'<path d="M2 11h20q-1 10-10 10T2 11ZM7 8Q4 6 7 4m5 4q-3-2 0-5m5 5q-3-2 0-4"/>',
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+    people: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2M16 4q7 4 0 8m2 3q4 1 4 6"/>',
+    pauseTour: '<path stroke-width="4" d="M8 5v14M16 5v14"/>',
+    playTour: '<path fill="currentColor" d="M6 4v16l13-8z"/>',
+    rotateTour: '<path d="M4 9a9 9 0 1 1 0 6M4 3v6h6"/>',
     star: '<path fill="currentColor" stroke="none" d="M12 2.5l2.9 6.4 7 .7-5.2 4.7 1.5 6.9L12 17.7l-6.2 3.5 1.5-6.9L2.1 9.6l7-.7z"/>',
     gateArt: '<path d="M2 20h20M3 19V7h4v12m10 0V7h4v12M7 9h10M8 7h8m-7 12v-4a3 3 0 0 1 6 0v4M3 5h18"/>',
     hamamArt: '<path d="M2 20h20M4 19v-7h16v7M5 12a7 7 0 0 1 14 0M12 5V3m-2 16v-3a2 2 0 0 1 4 0v3M6 15h1m10 0h1"/>',
@@ -130,7 +141,7 @@
     campusLoad ??= import('./campus.mjs').then((m) => {
       campus = m.createCampus({
         board: S.board, groups: S.groups, pieceKey: (p) => pawnInfo(p)[0],
-        getView: () => ({ state: S.state, shown: S.shown, me: S.me, selected: S.modal && S.modal.type === 'deed' ? S.modal.i : null }),
+        getView: () => ({ settings, sky: climate(S.view==='game'?S.state?.turnNo:1), state: S.state, shown: S.shown, me: S.me, selected: S.modal && S.modal.type === 'deed' ? S.modal.i : null }),
         onPick: (i) => openDeed(i),
         onLost: () => { campus = null; placeCampus(); toast('3B sahne kapandı, tahta görünümüne geçildi', true); },
       });
@@ -163,9 +174,22 @@
     }
     const stage = $('.preview-stage');
     if (stage && campus) {
+      stage.removeAttribute('aria-hidden');
       stage.classList.add('campus-live');
       stage.replaceChildren();
       campus.attach(stage, 'showcase');
+      const pause = h('button', { class: 'tour-toggle', onclick: () => {
+        campus.paused = !campus.paused;
+        update();
+      } });
+      function update() {
+        pause.replaceChildren(icon(campus.paused ? 'playTour' : 'pauseTour'));
+        pause.title = campus.paused ? 'Kamera turunu başlat' : 'Kamera turunu duraklat';
+        pause.setAttribute('aria-label', pause.title);
+      }
+      update();
+      stage.append(h('div', { class: 'tour' }, icon('palaceArt'), 'Davutpaşa Kampüsü',
+        pause, h('button', { title: 'Kamerayı çevir', 'aria-label': 'Kamerayı çevir', onclick: () => campus.turnView() }, icon('rotateTour'))));
     }
   }
 
@@ -250,6 +274,118 @@
   };
 
   // ================= ana akış =================
+  const {settings, sound, climate} = Festival;
+  const reactions = ['👏','😂','😱','🤝','🔥','💸'];
+  function weatherLabel() {
+    const n=st().turnNo, sky=climate(n);
+    return n+'. tur · '+sky.period+(sky.rain?' · Yağmur':'')+(sky.exam?' · Sınav haftası':'');
+  }
+  function preferences() {
+    const set=(key,v)=>{
+      Festival.change(key,v);
+      if ($('#weather')) $('#weather').textContent=weatherLabel();
+      campus?.sync();
+    };
+    const slider=(title,key)=>{
+      const value=h('output',null,settings[key]+'%');
+      return h('label',null,title,value,h('input',{type:'range',min:0,max:100,value:settings[key],
+        oninput:e=>{set(key,+e.target.value);value.textContent=e.target.value+'%';},
+        onchange:()=>{if(key==='fx')sound('money');}}));
+    };
+    const choose=(title,key,values)=>h('label',null,title,h('select',{onchange:e=>
+      set(key,typeof settings[key]==='number'?+e.target.value:e.target.value)},
+      Object.entries(values).map(([v,text])=>h('option',{value:v,selected:String(settings[key])===v},text))));
+    S.modal={type:'preferences'};
+    showLayer(h('section',{class:'sheet glass preferences'},h('h2',null,'Masa ayarları'),
+      slider('Müzik ve ortam','music'),slider('Ses efektleri','fx'),
+      choose('Animasyon hızı','speed',{1:'Normal',2:'2×',3:'3×'}),
+      choose('Kamera','cinema',{1:'Hamleyi takip et',0:'Seçtiğim açıda kal'}),
+      choose('Günün saati','time',{auto:'Tura göre',Sabah:'Sabah',Öğle:'Öğle','Gün batımı':'Gün batımı',Gece:'Gece'}),
+      choose('Hava','weather',{auto:'Tura göre',rain:'Yağmur',clear:'Açık'}),
+      h('button',{class:'btn primary',onclick:closeLayer},'Tamam')));
+  }
+  const ranking=s=>[...s.players].sort((a,b)=>Number(a.bankrupt)-Number(b.bankrupt)||(b.wealth??b.money)-(a.wealth??a.money));
+  function scores(s) {
+    const rows=ranking(s), winner=player(s.winner);
+    const result=winner?winner.name+' kazandı':s.standings?'Berabere':'Oyun bitti';
+    const awards=[];
+    for(const [key,title] of [['rentEarned','En çok kira'],['doublesRolled','En çok çift zar'],['paid','En çok ödeme']]){
+      const best=Math.max(...rows.map(p=>p[key]||0));
+      if(best) awards.push([title,rows.filter(p=>p[key]===best).map(p=>p.name).join(', ')+' · '+(key==='doublesRolled'?best:fmt(best))]);
+    }
+    const debt=rows.filter(p=>p.maxDebt>0).sort((a,b)=>b.maxDebt-a.maxDebt)[0];
+    if(debt) awards.push(['En yüksek borç',debt.name+' · '+fmt(debt.maxDebt)]);
+    const values=Object.entries(s.props).filter(([,p])=>p.owner).map(([i,p])=>{
+      const sq=S.board[i];
+      return [sq.short||sq.name,sq.price+(p.houses||0)*(S.groups[sq.group]?.houseCost||0),player(p.owner)?.name];
+    }).sort((a,b)=>b[1]-a[1]);
+    if(values.length) awards.push(['En değerli mülk',values[0][0]+' · '+values[0][2]+' · '+fmt(values[0][1])]);
+    return {rows,awards,result};
+  }
+  function downloadScore(s,share=false) {
+    const {rows,awards,result}=scores(s), canvas=h('canvas',{width:1080,height:Math.max(1350,880+awards.length*100)}), c=canvas.getContext('2d');
+    const grad=c.createLinearGradient(0,0,900,1350);
+    grad.addColorStop(0,'#194866'); grad.addColorStop(1,'#071326');c.fillStyle=grad;c.fillRect(0,0,1080,canvas.height);
+    const line=(text,x,y,size,color='#f6fbff',w=920)=>{
+      c.font='bold '+size+'px "Manrope", sans-serif';c.fillStyle=color;c.fillText(text,x,y,w);
+    };
+    line('★  Yıldızpoly',70,110,58,'#ffce52');line(s.turnNo+'. tur',825,110,34,'#73dccb',180);
+    line(result,70,230,66);line('SERVET SIRALAMASI',70,325,29,'#73dccb');
+    rows.forEach((p,i)=>{
+      const y=406+i*77;
+      line((i+1)+'.  '+p.name,70,y,40,p.color,600);
+      c.textAlign='right';line(p.bankrupt?'İflas':fmt(p.wealth??p.money),1000,y,40,'#ffffff',310);c.textAlign='left';
+    });
+    awards.forEach(([k,v],i)=>{line(k,70,895+i*100,27,'#73dccb');line(v,70,938+i*100,37);});
+    const download=()=>h('a',{download:'Yildizpoly-sonuc.png',href:canvas.toDataURL()}).click();
+    if(!share)return download();
+    canvas.toBlob(async blob=>{
+      if(!blob)return download();
+      const files=[new File([blob],'Yildizpoly.png',{type:'image/png'})];
+      if(!navigator.canShare?.({files}))return download();
+      try {await navigator.share({files,title:'Yıldızpoly',text:result});}
+      catch(err){if(err.name!=='AbortError')download();}
+    });
+  }
+  function scoreboard(s,final=false) {
+    const {rows,awards,result}=scores(s);
+    return h('section',{class:'sheet glass awards'},
+      final?icon('trophy'):null,h('h2',null,final?result:'Servet sıralaması'),
+      h('p',{class:'dim'},s.turnNo+'. tur · Nakit, tapu ve bina değeri'),
+      rows.map((p,i)=>h('div',{class:'score-line'},h('b',{style:{'--player':p.color}},(i+1)+'. '+p.name),
+        h('span',null,p.bankrupt?'İflas':fmt(p.wealth??p.money)), h('small',null,(p.rolls||0)+' atış · '+(p.doublesRolled||0)+' çift · '+fmt(p.rentEarned||0)+' kira geliri'))),
+      awards.map(([k,v])=>h('div',{class:'prize'},h('small',null,k),h('b',null,v))),
+      h('div',{class:'acts'},final?h('button',{class:'btn cyan',onclick:()=>downloadScore(s)},'Sonuç kartını indir'):null,
+        final&&navigator.canShare?h('button',{class:'btn',onclick:()=>downloadScore(s,true)},'Paylaş'):null,
+        h('button',{class:'btn primary',onclick:final?leaveRoom:closeLayer},final?'Yeni masa kur':'Kapat')));
+  }
+  function openScores() { S.modal={type:'score'};showLayer(scoreboard(st())); }
+  function react(text) {socket.emit('chat',{text},r=>{if(r?.error)toast(r.error,true);});}
+  function visualEvents(previous,next) {
+    for(const p of next.players){
+      const old=previous.players.find(q=>q.id===p.id);
+      if(!old)continue;
+      if(!old.bankrupt&&p.bankrupt) sound('lose');
+      if(p.money!==old.money) {
+        if(campusOn()) campus.amount(p.id,p.money-old.money);
+        if(p.id===S.me&&p.money>old.money) sound('money');
+      }
+    }
+    for(const msg of next.chat.slice(-4)){
+      if(!reactions.includes(msg.text)||previous.chat.some(m=>m.t===msg.t&&m.from===msg.from&&m.text===msg.text))continue;
+      const bubble=h('span',{class:'reaction-pop'},msg.text);
+      els.plates[msg.from]?.append(bubble);
+      setTimeout(()=>bubble.remove(),2000);
+      if(campusOn())campus.amount(msg.from,msg.text);
+    }
+  }
+  function cardArt(text) {
+    const key=[[/kedi/i,'cat'],[/kahve|Hokka|21Co/i,'coffee'],[/41AT|Ring/,'bus'],[/Erasmus/,'plane'],
+      [/Vizeden|ders|Kütüphane/,'book'],[/Yemek/i,'bowl'],[/Disiplin/,'scale'],[/ağaç/,'treeStar'],
+      [/OBS|Eduroam/,'wifi'],[/şenliği/i,'megaphone'],[/park/,'bus']].find(([re])=>re.test(text))?.[1]||'palaceArt';
+    return h('div',{class:'card-art'},icon('star'),icon(key),icon('star'));
+  }
+
   async function applyState(next) {
     const previous = S.state;
     S.state = next;
@@ -258,16 +394,21 @@
     const rk = rollKeyOf(next);
     if (rk && rk !== S.rollKey) {
       S.rollKey = rk;
+      sound('dice');
+      if(next.lastDice[0]===next.lastDice[1]) setTimeout(()=>sound('double'),700/settings.speed);
       rollDice(next.lastDice, true);
-      if (!fast()) await wait(950);
+      if (!fast()) await wait(950/settings.speed);
     }
     if (S.state !== next || S.view !== "game") return;
     await movePawns(next);
     if (S.state !== next || S.view !== "game") return;
     updateGame();
     if (previous?.code === next.code && previous.phase === 'playing') {
+      visualEvents(previous,next);
       const seen = new Set(previous.log.map((line) => line.t + line.text));
       for (const line of next.log.filter((entry) => entry.effect && !seen.has(entry.t + entry.text)).slice(-3)) {
+        if(['purchase','auction'].includes(line.effect.kind)) sound('purchase');
+        if(line.effect.kind==='rent' && campusOn()) campus.transfer(line.effect);
         showBoardEffect(line);
       }
       if (campusOn()) { // yalnızca görsel: disipline gidiş ve yeni bina
@@ -276,7 +417,7 @@
           if (was && !was.inJail && p.inJail) campus.effect('jail');
         }
         for (const [i, pr] of Object.entries(next.props)) {
-          if (pr.houses > ((previous.props[i] && previous.props[i].houses) || 0)) campus.effect('build', Number(i));
+          if (pr.houses > ((previous.props[i] && previous.props[i].houses) || 0)) {sound('build'); campus.effect('build', Number(i));}
         }
       }
     }
@@ -438,7 +579,7 @@
       if (direct) {
         w.classList.add('glide');
         S.shown[p.id] = p.pos; layoutPawns();
-        await wait(fast() ? 0 : 950);
+        await wait(fast() ? 0 : 950/settings.speed);
         w.classList.remove('glide');
       } else {
         for (let k = 1; k <= steps; k++) {
@@ -446,7 +587,7 @@
           S.shown[p.id] = i;
           placePawn(p, i, 0);
           w.body.classList.remove('hop'); void w.body.offsetWidth; w.body.classList.add('hop');
-          await wait(310); // kare başına; kampüs ve CSS zıplaması da buna göre
+          sound('hop'); await wait(310/settings.speed); // kare başına; kampüs ve CSS zıplaması da buna göre
         }
       }
       const cell = $(`#board .cell[data-i="${p.pos}"]`);
@@ -457,11 +598,10 @@
 
   // ================= giriş & lobi =================
   function heroShell(left) {
-    S.flat = S.flat; // değişmez
-    return h('div', { class: 'hero' },
+    return h('div', { class: 'hero ' + S.view },
       h('div', { class: 'hero-copy' },
-        h('div', { class: 'brand' }, icon('star'), 'Yıldız Teknik sürümü'),
-        h('h1', null, 'Yıldızpoly'),
+        h('div', { class: 'edition' }, icon('cap'), 'Yıldız Teknik sürümü'),
+        h('h1', null, h('span', { class: 'die-logo', 'aria-hidden': 'true' }, icon('star')), 'Yıldız', h('span', null, 'poly')),
         left),
       // WebGL varsa gündüz kampüsü arka planda döner; yoksa eski dönen tahta
       h('div', { class: 'preview-stage' + (campus ? ' campus-live' : ''), 'aria-hidden': 'true' }, campus ? null : buildBoard(false)));
@@ -470,8 +610,8 @@
   function renderHome() {
     S.view = 'home';
     const urlCode = S.local ? '' : (new URLSearchParams(location.search).get('oda') || '').toUpperCase();
-    const name = h('input', { id: 'name', maxlength: 16, placeholder: 'Takma adın', value: localStorage.getItem('kb_name') || '', autocomplete: 'nickname' });
-    const code = h('input', { class: 'code-in', maxlength: 5, placeholder: 'KOD', value: urlCode, 'aria-label': 'Oda kodu' });
+    const name = h('input', { id: 'name', maxlength: 16, placeholder: 'Adını yaz', value: localStorage.getItem('kb_name') || '', autocomplete: 'nickname' });
+    const code = h('input', { class: 'code-in', maxlength: 5, placeholder: 'Oda kodu', value: urlCode, 'aria-label': 'Oda kodu' });
     const getName = () => {
       const n = name.value.trim();
       if (!n) { toast('Önce bir takma ad yaz', true); name.focus(); return null; }
@@ -499,7 +639,7 @@
         S.testMode ? testCard(getName) : null,
       ]));
       placeCampus();
-      name.focus();
+      if (matchMedia('(pointer:fine)').matches) name.focus({ preventScroll: true });
       return;
     }
     const quick = h('input', { type: 'checkbox', id: 'quick' });
@@ -515,18 +655,18 @@
     $('#app').replaceChildren(heroShell([
       h('p', { class: 'lead' }, urlCode
         ? 'Arkadaşın seni masaya çağırdı. Adını yaz ve otur.'
-        : 'Davutpaşa\'dan Yıldız\'a kampüsü satın al, fakültelere otel dik, arkadaşlarını kirayla batır.'),
+        : 'Kampüste mülk al, kira topla, arkadaşlarını geride bırak.'),
       h('div', { class: 'join-card glass' },
         h('label', { class: 'lbl', for: 'name' }, 'Takma adın'), name,
-        urlCode ? null : h('div', { style: { 'margin-top': '12px' } }, h('button', { class: 'btn primary big', style: { width: '100%' }, onclick: create }, 'Yeni masa kur')),
-        urlCode ? null : h('label', { class: 'quick-option', for: 'quick' }, quick, 'Hızlı masa (25 dakika)'),
-        h('div', { class: 'or' }, urlCode ? 'Oda kodu' : 'Arkadaşının masasına otur'),
-        h('div', { class: 'row' }, code, h('button', { class: urlCode ? 'btn primary' : 'btn cyan', onclick: join }, 'Katıl'))),
-      h('p', { class: 'fine' }, '2–6 oyuncu. Kayıt yok, telefonda da oynanır. Para birimi Yıldız Tozu (YL).'),
+        urlCode ? null : h('div', { style: { 'margin-top': '12px' } }, h('button', { class: 'btn primary big', style: { width: '100%' }, onclick: create }, icon('plus'), 'Yeni masa kur')),
+        urlCode ? null : h('label', { class: 'quick-option', for: 'quick' }, icon('zap'), 'Hızlı masa', h('small', null, '25 dk'), quick),
+        h('div', { class: 'or' }, urlCode ? 'Oda kodu' : 'veya kodla katıl'),
+        h('div', { class: 'row' }, code, h('button', { class: urlCode ? 'btn primary' : 'btn cyan', onclick: join }, 'Katıl', icon('arrow')))),
+      h('p', { class: 'fine' }, icon('people'), '2–6 oyuncu', icon('star'), 'Kayıt gerekmez'),
       S.testMode && !urlCode ? testCard(getName) : null,
     ]));
     placeCampus();
-    (urlCode ? name : name).focus();
+    if (matchMedia('(pointer:fine)').matches) name.focus({ preventScroll: true });
   }
 
   function renderLobby() {
@@ -551,7 +691,7 @@
         h('div', { class: 'dim', style: { 'text-align': 'center' } }, 'Masa kodu'),
         h('div', { class: 'code-big' }, s.code),
         h('button', { class: 'btn cyan', style: { width: '100%' }, onclick: share }, icon('link'), 'Davet linkini paylaş'),
-        h('ul', { class: 'seat-list' }, seats),
+        h('div', { class: 'seat-title' }, icon('people'), 'Oyuncular', h('span', null, s.players.length + ' / 6')), h('ul', { class: 'seat-list' }, seats),
         h('fieldset', { class: 'pawn-picker' },
           h('legend', null, 'Piyonunu seç'),
           ...PAWNS.map(([key, label], index) => {
@@ -604,6 +744,7 @@
           h('div', { class: 'brand' }, icon('star'), h('span', { class: 'bt' }, 'Yıldızpoly')),
           h('div', { class: 'room' }, 'Masa ', h('b', null, st().code)),
           h('div', { class: 'sp' }),
+          h('button',{class:'btn sm settings-btn',title:'Masa ayarları','aria-label':'Masa ayarları',onclick:preferences},icon('tune')),
           campusBtn,
           viewBtn,
           st().test ? h('button', { class: 'btn cyan sm', onclick: toggleTestPanel }, 'Test paneli') : null,
@@ -614,7 +755,9 @@
         h('div', { class: 'table' }, buildBoard(true)),
         h('div', { class: 'dock glass', id: 'dock' })),
       h('aside', { class: 'side' },
+        h('div',{class:'sky-row'},h('span',{id:'weather'}),h('button',{class:'btn sm',onclick:openScores},icon('trophy'),'Sıralama')),
         h('div', { class: 'plates', id: 'plates' }),
+        h('div',{class:'reactions'},reactions.map(text=>h('button',{title:'Tepki gönder '+text,onclick:()=>react(text)},text))),
         h('div', { class: 'trades', id: 'trades' }),
         h('div', { class: 'panel glass' }, h('h2', null, 'Tapuların'), h('div', { class: 'deeds', id: 'deeds' })),
         h('div', { class: 'panel glass grow' },
@@ -650,21 +793,22 @@
       : [h('span', { class: 'dim', style: { 'font-size': '.88rem' } }, 'Henüz tapun yok. Sahipsiz bir yere gelince satın alabilirsin.')]));
     // takaslar
     $('#trades').replaceChildren(...s.trades.filter((t) => t.to === S.me || t.from === S.me).map(tradeView));
-    // kazanan
-    const winner = s.phase === 'ended' && s.winner ? player(s.winner) : null;
-    $('#win').replaceChildren(s.phase === 'ended' ? h('div', { class: 'win-veil' }, h('div', { class: 'sheet glass' },
-      icon('trophy'),
-      h('h2', null, winner ? winner.name : s.standings?.length ? 'Berabere' : 'Oyun bitti'),
-      s.standings ? h('ol', null, ...s.standings.map(({ id, total }) =>
-        h('li', null, `${player(id).name} · ${fmt(total)}`))) : null,
-      h('p', { class: 'dim' }, winner ? (winner.id === S.me ? 'Oyunu kazandın.' : 'Oyunu kazandı.') : ''),
-      h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: leaveRoom }, 'Yeni masa kur')))) : '');
+    $('#weather').textContent=weatherLabel();
+    if(s.phase==='ended'&&!$('#win .win-veil')) {
+      closeLayer();
+      sound(s.winner===S.me?'win':'lose');
+      $('#win').append(h('div',{class:'win-veil'},scoreboard(s,true)));
+      if(campusOn()) campus.effect('doubles');
+    } else if(S.modal?.type==='score') {
+      const panel=$('#layer .awards');
+      if(panel){const top=panel.scrollTop;panel.replaceChildren(...scoreboard(s).childNodes);panel.scrollTop=top;}
+    }
     if (S.modal && S.modal.type === 'deed') renderDeed();
     if (campus) campus.sync();
   }
 
   function renderPlates() {
-    const s = st(), box = $('#plates');
+    const s = st(), box = $('#plates'), ranked=ranking(s);
     for (const p of s.players) {
       let el = els.plates[p.id];
       if (!el) {
@@ -680,7 +824,11 @@
       el.classList.toggle('turn', p.id === s.current);
       el.classList.toggle('out', p.bankrupt);
       el.querySelector('.who b').textContent = p.name + (p.id === S.me ? ' (sen)' : '');
+      const rank=ranked.indexOf(p);
+      el.style.order=rank;
+      el.classList.toggle('leader',rank===0 && p.wealth>ranked[1]?.wealth);
       const info = [];
+      if(!p.bankrupt)info.push(h('span',{class:'wealth'},'Servet '+fmt(p.wealth??p.money)));
       if (s.solo && p.id !== S.self) info.push('Bot');
       if (!s.solo && p.id === s.hostId) info.push(h('span', { class: 'tag' }, icon('crown'), 'Kurucu'));
       if (p.bankrupt) info.push('İflas etti');
@@ -752,7 +900,7 @@
       updateClocks();
       return;
     }
-    if (s.turnDeadline) msg.push(clockLabel('Sıra süresi', s.turnDeadline));
+    if (s.turnDeadline) msg.push(clockLabel(mine ? 'Sıra sende' : 'Sıra süresi', s.turnDeadline));
     // Dört sabit yuva: her eylemin kendi yeri ve rengi var; sırası gelmeyen sönük durur, kaybolmaz.
     const ctx = [];
     const slot = { roll: null, buy: null, skip: null, end: null };
@@ -920,16 +1068,19 @@
   }
 
   function showCard(card) {
+    sound('card');
     const chance = card.deck === 'chance';
     if (campusOn()) campus.effect('card', card.deck);
     const host = h('div', { class: 'card-stage' }, h('div', {
       class: 'flip', title: 'Kapatmak için dokun',
       style: { '--bg': chance ? 'linear-gradient(135deg,#ff4f9a,#a12a8a)' : 'linear-gradient(135deg,#3ee6ff,#2a6bd6)', '--g': chance ? 'rgba(255,79,154,.5)' : 'rgba(62,230,255,.45)', '--k': chance ? '#c2186b' : '#1665c0' },
     }, h('div', { class: 'back' }, h('div', null, icon(chance ? 'megaphone' : 'chat'), h('div', null, card.title))),
-      h('div', { class: 'front' }, h('small', null, card.title), h('p', null, card.text))));
+      h('div', { class: 'front' }, h('small', null, card.title), cardArt(card.text), h('p', null, card.text))));
     const veil = h('div', { class: 'veil', onclick: () => veil.remove() }, host);
     document.body.append(veil);
-    setTimeout(() => veil.remove(), 5200);
+    const origin=campusOn()?campus.deckPoint(card.deck):null;
+    if(origin&&!fast())host.animate([{transform:'translate('+origin.x+'px,'+origin.y+'px) scale(.13) rotate(-15deg)'},{transform:'none'}],{duration:510/settings.speed,easing:'ease-out'});
+    setTimeout(() => veil.remove(), 5200/Math.sqrt(settings.speed));
   }
 
   function openTrade() {

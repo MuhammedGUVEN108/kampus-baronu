@@ -206,7 +206,24 @@ test('yeni kartlar: tur bekleme, herkes öder, fakülte başına para, en yakın
   assert.strictEqual(a.money, m2 + 300);
 
   // destelerde 15'er kart, hiçbirinde TL yok
-  assert.strictEqual(B.CHANCE.length, 16);
-  assert.strictEqual(B.CHEST.length, 16);
+  assert.strictEqual(B.CHANCE.length, 18);
+  assert.strictEqual(B.CHEST.length, 18);
   assert.ok(B.CHANCE.concat(B.CHEST).every((k) => !/TL|₺/.test(k.text)));
+});
+
+test('Servet sıralaması hızlı masa ile aynı; kira ve kart ödemeleri ayrı sayılır', () => {
+  const g = setup(), [a,b] = g.players;
+  g.props[1].owner = b.id;
+  g.pay(a,b,50,'kira',1);
+  assert.strictEqual(g.log.at(-1).effect.amount,50);
+  g.applyCard(a,'chest',B.CHEST.at(-1));
+  g.applyCard(a,'chest',B.CHEST.at(-2));
+  g.applyCard(a,'chance',B.CHANCE.at(-2));
+  g.applyCard(a,'chance',B.CHANCE.at(-1));
+  const players = g.publicState().players;
+  assert.strictEqual(players[1].rentEarned,50);
+  assert.strictEqual(players[0].paid,180);
+  assert.strictEqual(players[1].wealth,b.money+B.BOARD[1].price);
+  g.finishQuickGame();
+  for (const p of players) assert.strictEqual(p.wealth,g.standings.find(x=>x.id===p.id).total);
 });

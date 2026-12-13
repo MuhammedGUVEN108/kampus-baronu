@@ -3,6 +3,7 @@
 //  Oyun kuralı içermez: tahtanın 40 karesi kampüsün yürüyüş aksıdır,
 //  durum (sahiplik, ev, ipotek, piyon yeri) istemciden okunur.
 // =====================================================================
+import { garden as createPark } from './garden.mjs';
 import * as T from './vendor/three.module.js';
 import { createPiece, disposePiece, loadGLB } from './miniatures.mjs';
 
@@ -124,13 +125,23 @@ function add(parent, geo, material, x = 0, y = 0, z = 0) {
   return mesh;
 }
 const blk = (parent, w, h, d, material, x = 0, y = 0, z = 0) => add(parent, new T.BoxGeometry(w, h, d), material, x, y + h / 2, z);
+function roundedBox(w,h,d,r,steps=8){
+    const g=new T.BoxGeometry(w,h,d,steps,steps,steps), p=g.attributes.position,n=g.attributes.normal;
+    const v=V(),inner=V(),limit=V(w/2-r,h/2-r,d/2-r),lo=limit.clone().negate();
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i);inner.copy(v).clamp(lo,limit);
+      v.sub(inner).normalize();n.setXYZ(i,v.x,v.y,v.z);
+      inner.addScaledVector(v,r);p.setXYZ(i,inner.x,inner.y,inner.z);
+    }
+    return g;
+  }
 function facade(parent, w, h, d, wall, roof, x = 0, y = 0, z = 0, kind = 'rect', floor = 1.15, bay = 0.95) {
-  const geo = new T.BoxGeometry(w, h, d);
+  const geo = roundedBox(w,h,d,Math.min(.09,w/4,h/4,d/4),4);
   const uv = geo.attributes.uv;
   for (let face = 0; face < 6; face++) {
     if (face === 2 || face === 3) continue;
     const su = (face < 2 ? d : w) / bay, sv = h / floor;
-    for (let k = 0; k < 4; k++) { const n = face * 4 + k; uv.setXY(n, uv.getX(n) * su, uv.getY(n) * sv); }
+    for (let k = 0; k < uv.count/6; k++) { const n = face * (uv.count/6) + k; uv.setXY(n, uv.getX(n) * su, uv.getY(n) * sv); }
   }
   const wm = wallMat(wall, kind), rm = mat(roof, 0.9);
   return add(parent, geo, [wm, wm, rm, rm, wm, wm], x, y + h / 2, z);
@@ -656,7 +667,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = !light;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const canvas = renderer.domElement;
   canvas.className = 'campus-canvas';
@@ -695,7 +706,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   });
   scene.fog = new T.Fog('#cfe2f0', 95, 230);
   const camera = new T.PerspectiveCamera(36, 1, 0.5, 500);
-  scene.add(new T.HemisphereLight('#e6f2ff', '#9a8a68', 1.55));
+  const hemi=new T.HemisphereLight('#e6f2ff','#9a8a68',1.55);
+  scene.add(hemi);
   const sun = new T.DirectionalLight('#fff1d8', 2.7);
   sun.position.set(-34, 52, 30);
   sun.castShadow = !light;
@@ -711,11 +723,13 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   // zemin katmanları
   const ground = add(world, new T.PlaneGeometry(420, 420), mat('#9cbf7c', 1), 0, -0.02, 0);
   ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow=true;
   const plaza = add(world, new T.PlaneGeometry(ROAD * 2 - 3.4, ROAD * 2 - 3.4), mat('#ddd5c3', 0.95), 0, 0, 0);
   plaza.rotation.x = -Math.PI / 2;
   // Orta Bahçe (YTÜ Davutpaşa): açık çim, açık renkli kesişen yollar, avlu kenarı yürüyüş bandı
   const LAWN = INNER - 1.6, walkMat = mat('#efe8d6', 0.95);
   const lawn = add(world, new T.PlaneGeometry(LAWN * 2, LAWN * 2), mat('#93c46c', 1), 0, 0.02, 0);
+  lawn.receiveShadow=plaza.receiveShadow=true;
   lawn.rotation.x = -Math.PI / 2;
   const flat = (w, d, x, z, y = 0.03, ry = 0, m = walkMat) => {
     const p = add(world, new T.PlaneGeometry(w, d), m, x, y, z);
@@ -770,7 +784,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   // ---------- 40 kare ----------
   const tiles = [];
   const pickables = [];
-  const tileGeo = new T.BoxGeometry(1, SLAB, 1);
+  const tileGeo = roundedBox(1, SLAB, 1,.038);
   const stoneMat = mat('#cbbf9f', 0.9);
   const labelRedraws = [];
   for (const sq of board) {
@@ -862,7 +876,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   }
   const decks = { chance: deck(-7.4, '#f6a33a', 'Rektörlük Duyurusu', 0.25), chest: deck(7.4, '#8fcde9', 'Kampüs Dedikodusu', -0.25) };
   // zarlar
-  const diceGeo = new T.BoxGeometry(1, 1, 1);
+  const diceGeo = roundedBox(1,1,1,.125);
   const faceMats = [3, 4, 1, 6, 2, 5].map(diceFace);
   const dice = [0, 1].map((k) => {
     const m = add(world, diceGeo, faceMats, (k ? 1 : -1) * 0.9, 0.5, 7.4);
@@ -879,7 +893,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   // ---------- çevre: ağaçlar, kışla, tepeler ----------
   const treeSpots = [];
   const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
-  for (let k = 0; k < (light ? 70 : 130); k++) {
+  for (let k = 0; k < (light ? 130 : 250); k++) {
     const a = rnd() * Math.PI * 2, r = 34 + rnd() * 30;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.max(Math.abs(x), Math.abs(z)) < ROAD + 2.6) continue; // bina ve yol alanına düşmesin
@@ -888,7 +902,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   }
   for (const [x, z] of [[-11, -11], [11, -11], [-11, 10], [11, 10]]) treeSpots.push([x, z, 0.75]); // çimin ortası açık kalsın
   const trunks = new T.InstancedMesh(new T.CylinderGeometry(0.16, 0.24, 1.6, 6), mat('#6b4a2e'), treeSpots.length);
-  const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1.4, 0), new T.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), treeSpots.length);
+  const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1.4, 1), new T.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), treeSpots.length);
   const tmp = new T.Object3D(), tcol = new T.Color();
   treeSpots.forEach(([x, z, s], k) => {
     tmp.position.set(x, 0.8 * s, z); tmp.scale.setScalar(s); tmp.rotation.set(0, k, 0); tmp.updateMatrix(); trunks.setMatrixAt(k, tmp.matrix);
@@ -919,10 +933,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     const hill = add(world, new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: k % 2 ? '#8fae79' : '#7d9f6c', flatShading: true, roughness: 1 }), Math.cos(a) * r, -6, Math.sin(a) * r);
     hill.scale.set(38 + (k % 4) * 8, 16 + (k % 3) * 6, 26);
   }
-  for (let k = 0; k < 26; k++) {
-    const x = -95 + k * 7.6 + rnd() * 3, h = 6 + rnd() * 16;
-    blk(world, 5 + rnd() * 2, h, 5, mat(['#c7cdd4', '#b5bec8', '#d4d0c8'][k % 3], 0.9), x, 0, -78 - rnd() * 12);
-  }
+  const park=createPark({world,scene,sun,hemi,ground,lawn,plaza,asphalt,walkMat,crowns,treeSpots,
+    rnd,light,reduced,tiles,canvasTex,blk,mat,add});
 
   // ---------- ring otobüsü ----------
   function busModel(color, text) {
@@ -1024,6 +1036,12 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
         x = c.x; z = c.z; walking = false;
         dx = Math.sin(c.face + Math.sin(time * 0.6 + c.phase) * 0.25); dz = Math.cos(c.face + Math.sin(time * 0.6 + c.phase) * 0.25);
       }
+      if(park.queue && k<12) {
+        const {pos,inward,d}=park.queue;
+        const side=(k%6-2.5)*.47,dist=d/2+.4+Math.floor(k/6)*.58;
+        x=pos.x-inward.x*dist+inward.z*side; z=pos.z-inward.z*dist-inward.x*side;
+        walking=false;dx=-inward.x;dz=-inward.z;
+      }
       const yaw = Math.atan2(dx, dz);
       const bob = walking && !reduced ? Math.abs(Math.sin(time * 7 + c.phase)) * 0.06 : 0;
       const sway = walking && !reduced ? Math.sin(time * 7 + c.phase) * 0.06 : 0;
@@ -1087,6 +1105,82 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     }
     for (const h of t.houses) h.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   }
+  // Binaların arka bölümüne katlar ekle. Model yeniden yüklendiğinde ölçüleri yenile.
+  function development(t,owner,n) {
+    if(t.extension) {
+      t.g.remove(t.extension);
+      t.extension.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
+      t.extension=null;
+    }
+    if(!owner||t.f.corner)return;
+    const group=new T.Group();
+    t.g.add(group); t.extension=group;
+    const building=t.building;
+    building.updateWorldMatrix(true,true);
+    const bounds=new T.Box3().setFromObject(building);
+    const top=Math.max(1.5,bounds.max.y),base=building.position.z;
+    const paint=mat(t.mortgaged?'#717681':owner.color);
+    const gold=mat('#ffc34c',.28,.34);
+    const signBoard=sign(group,owner.name,2.6,0,1.65,base-.39,'#10213a',owner.color,Math.PI);
+    signBoard.material.side=T.DoubleSide;
+    for(const x of [-1,1])blk(group,.055,1.54,.055,paint,x,0,base-.38);
+    blk(group,2.52,.16,1.95,paint,0,top,base+1.52);
+    if(n){
+      const facade=wallMat(n===5?'#fff0c1':'#dbedfa');
+      const layers=n===5?6:n;
+      for(let j=0;j<layers;j++){
+        const w=j>3?1.62:2.25;
+        blk(group,w,.72,1.66,facade,0,top+.16+j*.82,base+1.55);
+        blk(group,w+.16,.1,1.82,n===5?gold:paint,0,top+.88+j*.82,base+1.55);
+      }
+      if(n===5) {
+        const neon=mat('#f9c64c',.3,0,{key:'hotel',props:{emissive:new T.Color('#ffa52b'),emissiveIntensity:1.2}});
+        blk(group,.085,2.3,.08,neon,.86,top+2.7,base+.69);
+        sign(group,'★ OTEL ★',2.32,0,top+5.33,base+1,'#342445','#ffe78a',Math.PI);
+      }
+    }
+    group.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  }
+
+  function amount(id,value){
+    const entry=pawns.get(id);
+    if(!entry||reduced)return;
+    const emoji=typeof value==='string';
+    const tex=canvasTex(384,112,(c,w,h)=>{
+      if(!emoji){c.fillStyle=value>0?'#006644':'#ac2642';roundRect(c,1,1,w-2,h-2,32);c.fill();}
+      c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+      c.font=emoji?'90px "Segoe UI Emoji"':'800 56px '+FONT;
+      c.fillText(emoji?value:(value>0?'+':'')+value.toLocaleString('tr-TR')+' YL',w/2,h/2,w-22);
+    });
+    const label=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false,depthWrite:false,transparent:true}));
+    label.renderOrder=100;world.add(label);
+    const scale=clamp(camPos.distanceTo(camLook)/50,.6,1.6);
+    label.scale.set(5*scale,1.46*scale,1);
+    flash(1.65,k=>{
+      label.position.copy(entry.piece.position);label.position.y+=2.8+3*ease(k);
+      label.material.opacity=Math.min(1,(1-k)*4);
+    },()=>{world.remove(label);label.material.dispose();tex.dispose();});
+  }
+  const coinGeo=new T.CylinderGeometry(.21,.21,.07,12);
+  const coinMat=new T.MeshStandardMaterial({color:'#ffc636',emissive:'#ae6114',metalness:.45,roughness:.25});
+  function transfer({from,to}) {
+    const a=pawns.get(from)?.piece.position.clone(),b=pawns.get(to)?.piece.position.clone();
+    if(!a||!b||reduced)return;
+    for(let i=0;i<9;i++){
+      const coin=add(world,coinGeo,coinMat,a.x,a.y,a.z);
+      flash(1.25,k=>{
+        const t=clamp(k*1.5-i*.06,0,1);
+        coin.position.lerpVectors(a,b,t);coin.position.y+=1+Math.sin(Math.PI*t)*(3+i*.19);
+        coin.rotation.x=t*13;coin.rotation.z=i+t*5;
+      },()=>world.remove(coin));
+    }
+  }
+  function deckPoint(deck){
+    const v=decks[deck]?.position.clone().project(camera);
+    if(!v||Math.abs(v.x)>1||Math.abs(v.y)>1)return null;
+    const r=host.getBoundingClientRect();
+    return {x:r.left+(1+v.x)*r.width/2-innerWidth/2,y:r.top+(1-v.y)*r.height/2-innerHeight/2};
+  }
   function setOwner(t, owner, mortgaged) {
     if (!t.flag) {
       const flag = new T.Group();
@@ -1122,6 +1216,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     b.traverse((o) => { if (o.isMesh) { const k = pickables.indexOf(o); if (k >= 0) pickables.splice(k, 1); } });
     b.clear();
     b.add(model);
+    park.register(model);
     b.updateMatrixWorld(true);
     let spot = null;
     model.traverse((o) => { if (!spot && /^tabela/.test(o.name)) spot = o; });
@@ -1133,10 +1228,11 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     }
     b.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.tile = t.sq.i; pickables.push(o); } });
     if (t.mortgaged) greyBuilding(b, true);
+    if(t.owner) development(t,t.owner,t.houseCount);
     needShadow = true;
   }
   for (const t of tiles) {
-    if (t.sq.type !== 'property') continue;
+    if (t.sq.type !== 'property'||t.sq.i===39) continue; // Çukursaray kodla çiziliyor
     loadGLB(`./models/bina-${t.sq.i}.glb`).then((m) => swapBuilding(t, m)).catch(() => { /* model yoksa prosedürel bina kalır */ });
   }
 
@@ -1203,9 +1299,9 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
           e.from = e.piece.position.clone();
           e.to = slotPos(i, slot);
           e.t0 = clock;
-          e.dur = reduced || document.hidden ? 0 : steps === 1 ? 0.3 : steps === 0 ? 0.3 : 0.95;
+          e.dur = reduced || document.hidden ? 0 : (steps <= 1 ? .3 : .95)/(view.settings?.speed||1);
           e.arc = steps === 1 ? 0.7 : steps === 0 ? 0.2 : 3.2;
-          if (steps) { focusId = p.id; focusUntil = clock + 1.6; }
+          if (steps) { focusId = p.id; focusUntil = clock + 1.65/(view.settings?.speed||1); }
           if (mode === 'game' && e.idx === 39 && i === 0 && steps === 1) effect('go');
           e.idx = i; e.slot = slot;
           orientPiece(e, i);
@@ -1219,7 +1315,22 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
       pawns.delete(id);
     }
   }
+  const crown=new T.Group();
+  const crownGold=new T.MeshStandardMaterial({color:'#ffcd33',emissive:'#bb6400',emissiveIntensity:.66});
+  cyl(crown,.4,.35,.17,12,crownGold,0,0,0);
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    cone(crown,.145,.36,4,crownGold,.31*Math.sin(a),.13,.31*Math.cos(a));
+  }
+  world.add(crown);
+  let leaderId;
   function animatePawns() {
+    const first=pawns.get(leaderId);
+    crown.visible=!!first && mode==='game';
+    if(first) {
+      crown.position.copy(first.piece.position);crown.position.y+=2.65;
+      if(!reduced)crown.rotation.y=clock;
+    }
     let moving = false;
     for (const e of pawns.values()) {
       const k = e.dur ? Math.min(1, (clock - e.t0) / e.dur) : 1;
@@ -1366,28 +1477,69 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     vals.forEach((v, k) => {
       const d = dice[k];
       d.from.copy(d.mesh.quaternion);
+      const side=k?1:-1;
+      d.mesh.position.set(side*2.1,.66,d.base.z+3.25);
+      d.velocity=V(-side*4.9,16.2,-5.65);
       setDie(d, v, (Math.random() - 0.5) * 0.9);
       d.t = spin && !reduced && !document.hidden ? 0 : 1;
       d.spinAxis.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
     });
-    if (spin && vals[0] === vals[1]) setTimeout(() => effect('doubles'), 700);
+    if (spin && vals[0] === vals[1]) setTimeout(() => effect('doubles'), 700/(lastView?.settings?.speed||1));
   }
   const qSpin = new T.Quaternion();
+  // Kısa alt adımlar, düşük kare hızında da zarların birbirinin içinden geçmesini önler.
+  // Çarpışma için yuvarlatılmış hacim kullanılır. Son yüz sunucunun zarına sabitlenir.
+  const normal=V(),relative=V();
   function updateDice(dt) {
-    for (const [k, d] of dice.entries()) {
-      if (d.t >= 1) { d.mesh.quaternion.copy(d.q); d.mesh.position.copy(d.base); continue; }
-      d.t = Math.min(1, d.t + dt / 0.9);
-      const e = ease(d.t);
-      qSpin.setFromAxisAngle(d.spinAxis, (1 - e) * Math.PI * 6);
-      d.mesh.quaternion.copy(d.q).premultiply(qSpin);
-      const hop = Math.abs(Math.sin(d.t * Math.PI * 2.5)) * (1 - d.t) * 2.6;
-      d.mesh.position.set(d.base.x + (1 - e) * (k ? 2 : -2), d.base.y + hop, d.base.z + (1 - e) * 2.5);
-      needShadow = true;
+    if(dice.every(d=>d.t>=1)){
+      for(const d of dice){d.mesh.quaternion.copy(d.q);d.mesh.position.copy(d.base);}
+      return;
     }
+    let remain=dt*(lastView?.settings?.speed||1);
+    while(remain>0){
+      const step=Math.min(remain,1/120);
+      remain-=step;
+      for(const d of dice) {
+        d.t=Math.min(1,d.t+step/.9);
+        const v=d.velocity,p=d.mesh.position;
+        v.y-=73*step;
+        p.addScaledVector(v,step);
+        qSpin.setFromAxisAngle(d.spinAxis,(1-ease(d.t))*Math.PI*6);
+        const q=d.mesh.quaternion.copy(d.q).premultiply(qSpin);
+        const floor=.5*(Math.abs(2*(q.x*q.y+q.w*q.z))+Math.abs(1-2*(q.x*q.x+q.z*q.z))+Math.abs(2*(q.y*q.z-q.w*q.x)));
+        if(p.y<floor) {
+          p.y=floor;
+          if(v.y<0){
+            v.y=Math.abs(v.y)>.85?-v.y*.55:0;
+            v.x*=.6;v.z*=.67;
+          }
+        }
+        if(d.t>.84){
+          const settle=(d.t-.84)/.16;
+          p.lerp(d.base,1-Math.exp(-step*settle*70));
+        }
+      }
+      const [a,b]=dice;
+      normal.subVectors(b.mesh.position,a.mesh.position);
+      const dist=normal.length();
+      if(dist>0 && dist<1.42){
+        normal.divideScalar(dist);
+        const closing=relative.subVectors(b.velocity,a.velocity).dot(normal);
+        if(closing<0) {
+          const impulse=-.69*closing;
+          a.velocity.addScaledVector(normal,-impulse);
+          b.velocity.addScaledVector(normal,impulse);
+        }
+        a.mesh.position.addScaledVector(normal,-(1.42-dist)/2);
+        b.mesh.position.addScaledVector(normal,(1.42-dist)/2);
+      }
+    }
+    needShadow=true;
   }
 
   // ---------- kamera ----------
   let mode = 'showcase', camMode = localStorage.getItem('kb_cam') === 'follow' ? 'follow' : 'overview';
+  let tourPaused = reduced;
   let yaw = 0, orbit = 0.6, cursor = null, hover = null, attachedMode = null;
   // serbest kamera: eğim (sürükle yukarı/aşağı), yakınlık (tekerlek/iki parmak), kaydırma (sağ tık / Shift + sürükle)
   let pitchAdj = 0, zoom = 1;
@@ -1418,15 +1570,16 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   }
   function desiredCamera(dt) {
     if (mode === 'showcase') {
-      if (!reduced) orbit += dt * 0.035;
-      const pitch = 0.5, dist = Math.max(62, fitDistance(34, pitch) * 0.85);
+      if (!tourPaused) orbit += dt * 0.035;
+      const pitch = 0.5, dist = Math.max(62, fitDistance(34, pitch) * (camera.aspect < 1.3 ? 1.06 : 0.85));
       wantLook.set(0, 2, 0);
       wantPos.set(Math.sin(orbit) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(orbit) * Math.cos(pitch) * dist);
       return;
     }
     const focusTile = cursor ?? null;
-    if (camMode === 'overview' && focusTile == null) {
-      const pitch = clamp(0.92 + pitchAdj, 0.1, 1.53), dist = fitDistance(27, 0.92) * zoom;
+    const tracking=!reduced && lastView?.settings?.cinema && clock<focusUntil && focusId && cursor==null;
+    if (camMode === 'overview' && focusTile == null && !tracking) {
+      const pitch = clamp(0.92 + pitchAdj, 0.1, 1.53), dist = fitDistance(camera.aspect > 1 ? 29 : 27, 0.92) * zoom;
       wantLook.set(0, 0, 1.5).add(pan);
       wantPos.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist).add(wantLook);
       return;
@@ -1441,7 +1594,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
       else { target = e.piece.position.clone(); target.y = 0; inward = tiles[e.idx].f.inward; }
     }
     const dir = inward.clone().applyAxisAngle(V(0, 1, 0), yaw);
-    const back = camera.aspect < 1 ? 18 : 13; // piyon ve çevresindeki kareler birlikte görünsün
+    const back = (camera.aspect < 1 ? 18 : 13)*(tracking?1.38:1); // piyon ve çevresindeki kareler birlikte görünsün
     const pitch = clamp(Math.atan(0.78) + pitchAdj, 0.1, 1.53), rad = Math.hypot(back, back * 0.78) * clamp(zoom, 0.75, 2); // piyon hep görünsün
     wantLook.copy(target).addScaledVector(inward, -1.6).add(V(0, 1.2, 0));
     wantPos.copy(target).addScaledVector(dir, Math.cos(pitch) * rad).add(V(0, Math.sin(pitch) * rad, 0));
@@ -1549,7 +1702,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     const sel = lastView && lastView.selected;
     const i = cursor ?? hover ?? sel;
     showFrame(i ?? null, cursor != null ? '#ffcf3d' : hover != null ? '#ffffff' : '#ffcf3d');
-    for (const t of tiles) t.labelMat.emissiveIntensity = t.sq.i === i ? 0.18 : 0;
+    for (const t of tiles) t.labelMat.emissiveIntensity = (t.baseGlow||0)+(t.sq.i === i ? 0.18 : 0);
   }
   host.addEventListener('keydown', (e) => {
     if (mode !== 'game' || e.target !== host) return;
@@ -1577,12 +1730,18 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     if (!attachedMode) return;
     const view = getView();
     lastView = view;
+    park.set(view.sky||{period:'Sabah'});
     const s = view.state;
     const props = mode === 'game' && s && s.phase !== 'lobby' ? s.props : null;
     for (const t of tiles) {
       const pr = props && props[t.sq.i];
       const owner = pr && pr.owner ? s.players.find((p) => p.id === pr.owner) : null;
       const houses = pr ? pr.houses || 0 : 0, mort = !!(pr && pr.mortgaged);
+      const signature=[owner?.id,owner?.name,owner?.color,houses,mort].join('|');
+      if(t.signature!==signature){
+        t.signature=signature;t.owner=owner;t.mortgaged=mort;
+        development(t,owner,houses);
+      }
       if (t.ownerKey !== (owner ? owner.id + owner.color : '') || t.mortgaged !== mort) {
         t.ownerKey = owner ? owner.id + owner.color : '';
         t.mortgaged = mort;
@@ -1591,6 +1750,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
       }
       if (t.houseCount !== houses) { t.houseCount = houses; setBuildings(t, houses); needShadow = true; }
     }
+    const rich=[...(s?.players||[])].filter(p=>!p.bankrupt).sort((a,b)=>b.wealth-a.wealth);
+    leaderId=rich[0]?.wealth>(rich[1]?.wealth??0)?rich[0].id:null;
     syncPawns(view);
     refreshFrame();
   }
@@ -1606,8 +1767,7 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     width = w; height = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    if (mode === 'showcase' && w / h > 1.25) camera.setViewOffset(w * 1.42, h, 0, 0, w, h);
-    else if (mode === 'game' && w > 700) camera.setViewOffset(w, h + DOCK, 0, DOCK, w, h); // alttaki eylem çubuğuna yer aç
+    if (mode === 'game' && w > 700) camera.setViewOffset(w, h + DOCK, 0, DOCK, w, h); // alttaki eylem çubuğuna yer aç
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
@@ -1615,13 +1775,14 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     raf = 0;
     if (!running || !attachedMode || !visible || document.hidden) { running = false; return; }
     raf = requestAnimationFrame(frame_);
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    const dt = Math.min(0.12, last ? (now - last) / 1000 : 0.016);
     last = now;
     clock += dt;
     resize();
+    animatePawns();
     desiredCamera(dt);
     // piyon izlerken kamera yürüyen piyona yetişsin (genel planda yumuşak kalsın)
-    const k = snapCam || reduced ? 1 : 1 - Math.exp(-dt * (camMode === 'follow' || cursor != null ? 9 : 3.2));
+    const k = snapCam || reduced ? 1 : 1 - Math.exp(-dt * (camMode === 'follow' || cursor != null || (clock<focusUntil && lastView?.settings?.cinema) ? 11 : 3.2));
     snapCam = false;
     camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
     camera.position.copy(camPos); camera.lookAt(camLook);
@@ -1630,8 +1791,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
     // uzaklaşınca derinlik hassasiyeti düşüp yüzeyler titriyordu: yakın düzlemi uzaklıkla büyüt
     const near = clamp(focusDist * 0.04, 0.5, 6), far = focusDist + 200;
     if (Math.abs(camera.near - near) > 0.05 || camera.far !== far) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
+    park.frame(dt,clock);
     updateCrowd(dt, clock);
-    animatePawns();
     updateDice(dt);
     updateParticles(dt);
     updateFlashes();
@@ -1704,7 +1865,10 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
   }
 
   return {
-    host, attach, detach, sync, roll, effect,
+    host, attach, detach, sync, roll, effect, amount, transfer, deckPoint,
+    get paused() { return tourPaused; },
+    set paused(value) { tourPaused = value; },
+    turnView() { orbit += Math.PI / 2; },
     get lost() { return lost; },
     get mode() { return attachedMode; },
     info: () => {
@@ -1712,6 +1876,8 @@ export function createCampus({ board, groups, getView, onPick, onLost, pieceKey 
       camera.updateMatrixWorld();
       const ndc = tiles.map((t) => t.f.pos.clone().project(camera));
       return {
+        developmentCount:tiles.filter(t=>t.extension).length,
+        diceHeights:dice.map(d=>d.mesh.position.y),
         calls: renderer.info.render.calls, students: COUNT, shadows: renderer.shadowMap.enabled,
         distance: camPos.distanceTo(camLook), fogNear: scene.fog.near,
         tilesOut: ndc.filter((p) => Math.abs(p.x) > 1 || Math.abs(p.y) > 1).length,

@@ -118,10 +118,19 @@ test('3B kampüs: sahne kurulur, durum ve efektler hatasız işlenir', { skip: !
   props[5] = { owner: 'b', houses: 0, mortgaged: true };
   for (let i = 1; i <= 7; i++) { view.shown.a = i; campus.sync(); dom.pump(3); }
   view.shown.b = 30; campus.sync(); view.shown.b = 10; campus.sync();
+  view.sky={period:'Gece',rain:true,exam:true};
+  view.settings={speed:2,cinema:1};
+  campus.sync();
+  assert.ok(campus.info().developmentCount>=3);
+  campus.amount('a',-50);campus.amount('b',50);campus.amount('a','👏');
+  campus.transfer({from:'a',to:'b'});
   campus.roll([4, 4], true);
   for (const kind of ['purchase', 'rent', 'auction', 'build']) campus.effect(kind, 11);
   campus.effect('card', 'chest'); campus.effect('jail'); campus.effect('go'); campus.effect('doubles');
   dom.pump(240);
+  assert.deepStrictEqual(campus.info().diceHeights,[.5,.5]);
+  view.sky={period:'Sabah',rain:false,exam:false};
+  view.settings={speed:1,cinema:0};
   view.shown.a = 39; campus.sync(); view.shown.a = 0; campus.sync(); // başlangıçtan geçiş
   dom.pump(30);
 

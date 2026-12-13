@@ -90,6 +90,8 @@ const CHANCE = [ // Şans kartları — Rektörlük Duyurusu destesi
   { text: 'Eduroam çok yavaş, hücresel veriden kotanı aştın. 150 YL ceza.', kind: 'money', amount: -150 },
   { text: 'Kütüphanenin tavanı yine çöktü. Baret parası olarak 150 YL öde.', kind: 'money', amount: -150 },
   { text: 'OBS’te “harç borcunuz bulunmaktadır” uyarısı çıktı. 120 YL öde.', kind: 'money', amount: -120 },
+  { text: 'Vizeden 100 aldın! Başarı bursundan 150 YL al.', kind: 'money', amount: 150 },
+  { text: 'Yemekhaneye zam geldi. 50 YL öde.', kind: 'money', amount: -50 },
 ];
 
 const CHEST = [ // Kader kartları — Kampüs Dedikodusu destesi
@@ -109,6 +111,8 @@ const CHEST = [ // Kader kartları — Kampüs Dedikodusu destesi
   { text: 'Yıldız Store’dan hoodie aldın. 150 YL öde ama havalı oldun.', kind: 'money', amount: -150 },
   { text: 'Yıldızlı ağaç için süs aldın, yıldızın parlasın. 90 YL öde.', kind: 'money', amount: -90 },
   { text: '“Yıldızlıyım” dedin, karşı taraf saygı duydu. 120 YL al.', kind: 'money', amount: 120 },
+  { text: 'Kampüs kedilerini besledin. Mama için 30 YL öde.', kind: 'money', amount: -30 },
+  { text: '21Co’da arkadaşlarına kahve ısmarladın. Her oyuncuya 25 YL öde.', kind: 'payEach', amount: 25 },
 ];
 
 // Fakülte kareleri (kartlarda "fakülte" diye geçenler)

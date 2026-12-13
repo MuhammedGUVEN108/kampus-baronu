@@ -180,6 +180,8 @@ class Game {
     if (p.money < 0) fail('Bakiyen eksi: önce borcunu kapat');
     const forced = this.forcedDice; this.forcedDice = null;
     const d1 = forced ? forced[0] : this.die(), d2 = forced ? forced[1] : this.die(), dbl = d1 === d2;
+    p.rolls = (p.rolls || 0) + 1;
+    if (dbl) p.doublesRolled = (p.doublesRolled || 0) + 1;
     t.dice = [d1, d2];
     this.lastDice = t.dice;
     this.lastCard = null;
@@ -308,11 +310,14 @@ class Game {
 
   pay(from, to, amount, reason, rentTile) {
     amount = Math.max(0, Math.round(amount));
+    if (to && rentTile != null) to.rentEarned = (to.rentEarned || 0) + amount;
+    from.paid = (from.paid || 0) + amount;
     from.money -= amount;
+    from.maxDebt = Math.max(from.maxDebt || 0, -from.money);
     if (to) to.money += amount;
     if (from.money < 0) from.creditor = to ? to.id : null;
     this.addLog(`${from.name} → ${to ? to.name : 'Banka'}: ${amount} YL (${reason})`,
-      rentTile != null && amount > 0 ? { kind: 'rent', i: rentTile } : null);
+      rentTile != null && amount > 0 ? { kind: 'rent', i: rentTile, from: from.id, to: to.id, amount } : null);
   }
 
   drawCard(p, deck) {
@@ -419,18 +424,22 @@ class Game {
     this.version++;
   }
 
+  wealth(p) {
+    if (p.bankrupt) return 0;
+    let total = p.money;
+    for (const [i, prop] of Object.entries(this.props)) {
+      if (prop.owner !== p.id) continue;
+      const square = B.BOARD[i];
+      total += prop.mortgaged ? Math.floor(square.price / 2) : square.price;
+      if (prop.houses) total += prop.houses * Math.floor(B.GROUPS[square.group].houseCost / 2);
+    }
+    return total;
+  }
+
   finishQuickGame() {
     this.settleAuction();
-    this.standings = this.alive().map((p) => {
-      let total = p.money;
-      for (const [i, prop] of Object.entries(this.props)) {
-        if (prop.owner !== p.id) continue;
-        const square = B.BOARD[i];
-        total += prop.mortgaged ? Math.floor(square.price / 2) : square.price;
-        if (prop.houses) total += prop.houses * Math.floor(B.GROUPS[square.group].houseCost / 2);
-      }
-      return { id: p.id, total };
-    }).sort((a, b) => b.total - a.total);
+    this.standings = this.alive().map(p => ({ id: p.id, total: this.wealth(p) }))
+      .sort((a, b) => b.total - a.total);
     this.phase = 'ended';
     this.winner = this.standings[0]?.total === this.standings[1]?.total ? null : this.standings[0]?.id || null;
     this.addLog('Hızlı masa tamamlandı');
@@ -734,6 +743,8 @@ class Game {
       hostId: this.hostId,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, color: p.color, pawn: this.pawnIndex(p), money: p.money, pos: p.pos, inJail: p.inJail,
+        maxDebt: p.maxDebt || 0, wealth: this.wealth(p), rentEarned: p.rentEarned || 0, paid: p.paid || 0,
+        rolls: p.rolls || 0, doublesRolled: p.doublesRolled || 0,
         jailTurns: p.jailTurns, jailCards: p.jailCards, skipTurns: p.skipTurns || 0, bankrupt: p.bankrupt, connected: p.connected,
       })),
       props: this.props,
